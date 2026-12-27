@@ -1,0 +1,2431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f1a">
+  <title>CampusPulse OS · MMMUT Gorakhpur</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23fbbf24'/%3E%3Cstop offset='.55' stop-color='%23ff6b4a'/%3E%3Cstop offset='1' stop-color='%23f43f5e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M20 46V24l12-6 12 6v22H34v-8h-4v8H20zm7-16h4v4h-4v-4zm6 0h4v4h-4v-4z' fill='white'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c101b;
+      --surface: rgba(18, 24, 38, 0.72);
+      --surface-strong: rgba(15, 20, 34, 0.90);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(148, 163, 184, 0.30);
+      --muted: #94a3b8;
+      --emerald: #34d399;
+      --coral: #ff6b4a;
+      --indigo: #818cf8;
+      --amber: #fbbf24;
+      --wa-bg: #0b141a;
+      --wa-bubble: #005c4b;
+      --wa-green: #25d366;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      background: var(--bg); color: #eef2ff;
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif; }
+
+    /* Ambient glowing aurora orbs + nebula behind constellation canvas */
+    .nebula-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+      background: #0a0d16;
+    }
+    .aurora-orb {
+      position: absolute; border-radius: 9999px; filter: blur(90px); opacity: 0.55;
+      will-change: transform;
+    }
+    .orb-teal {
+      width: 44vw; height: 44vw; max-width: 620px; max-height: 620px;
+      top: -12%; left: -8%;
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.52) 0%, rgba(16, 185, 129, 0.12) 60%, transparent 75%);
+      animation: orbDriftA 18s ease-in-out infinite alternate;
+    }
+    .orb-violet {
+      width: 42vw; height: 42vw; max-width: 580px; max-height: 580px;
+      bottom: -14%; left: 16%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.52) 0%, rgba(139, 92, 246, 0.16) 58%, transparent 75%);
+      animation: orbDriftB 22s ease-in-out infinite alternate;
+    }
+    .orb-coral {
+      width: 42vw; height: 42vw; max-width: 580px; max-height: 580px;
+      top: -8%; right: -10%;
+      background: radial-gradient(circle, rgba(255, 107, 74, 0.44) 0%, rgba(244, 63, 94, 0.14) 58%, transparent 75%);
+      animation: orbDriftC 20s ease-in-out infinite alternate;
+    }
+    .orb-cyan {
+      width: 34vw; height: 34vw; max-width: 480px; max-height: 480px;
+      bottom: 4%; right: 8%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.36) 0%, rgba(168, 85, 247, 0.14) 60%, transparent 75%);
+      animation: orbDriftA 24s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes orbDriftA {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(40px, 28px, 0) scale(1.08); }
+    }
+    @keyframes orbDriftB {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-32px, -36px, 0) scale(1.1); }
+    }
+    @keyframes orbDriftC {
+      0% { transform: translate3d(0, 0, 0) scale(1.02); }
+      100% { transform: translate3d(-44px, 34px, 0) scale(0.95); }
+    }
+
+    #constellation-canvas {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    }
+    .canvas-scrim {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 45%, rgba(10, 14, 24, 0.12) 0%, rgba(8, 11, 20, 0.56) 100%);
+    }
+
+    .screen { position: relative; z-index: 2; display: none; min-height: 100vh; }
+    .screen.active { display: flex; }
+    #screen-app.active { display: block; }
+
+    /* Intro splash overlay matching video_1.mp4 */
+    #screen-intro {
+      position: fixed; inset: 0; z-index: 50;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse 68% 58% at 50% 46%, #1f2737 0%, #10151f 68%, #090c12 100%);
+      opacity: 1; transform: scale(1); filter: blur(0px);
+      transition: opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #screen-intro.active { display: flex; }
+    #screen-intro.intro-exit {
+      opacity: 0; transform: scale(1.05); filter: blur(10px); pointer-events: none;
+    }
+
+    .intro-badge {
+      opacity: 0; transform: translateY(8px) scale(0.96);
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .intro-badge.show { opacity: 1; transform: translateY(0) scale(1); }
+
+    #screen-auth {
+      transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #screen-auth.auth-enter {
+      animation: portalReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes portalReveal {
+      from { opacity: 0.2; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .hero-emblem {
+      position: relative;
+      box-shadow: 0 0 42px rgba(255, 122, 89, 0.48), 0 0 18px rgba(251, 191, 36, 0.42);
+      animation: emblemFloat 4.2s ease-in-out infinite;
+    }
+    @keyframes emblemFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    /* Glass cards matching video_1.mp4 */
+    .glass {
+      background: rgba(15, 21, 35, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.17);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.32);
+    }
+    .glass-card {
+      background: rgba(15, 21, 36, 0.66);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(255, 255, 255, 0.32);
+      transform: translateY(-3px);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Portal cards with crisp luminous top-bar + subtle inner bloom */
+    .portal-student {
+      position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.12) 0%, rgba(15, 22, 36, 0.78) 42%, rgba(12, 18, 30, 0.86) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.30);
+    }
+    .portal-student::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3.5px;
+      background: linear-gradient(90deg, #a3e635 0%, #34d399 52%, #14b8a6 100%);
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.7);
+    }
+    .portal-student:hover {
+      border-color: rgba(52, 211, 153, 0.62);
+      box-shadow: 0 22px 52px rgba(16, 185, 129, 0.20), 0 0 0 1px rgba(52, 211, 153, 0.2);
+    }
+
+    .portal-protected {
+      position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.14) 0%, rgba(18, 22, 38, 0.78) 45%, rgba(13, 18, 30, 0.86) 100%);
+      border: 1px solid rgba(129, 140, 248, 0.30);
+    }
+    .portal-protected::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3.5px;
+      background: linear-gradient(90deg, #38bdf8 0%, #818cf8 45%, #f43f5e 78%, #fb923c 100%);
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.55);
+    }
+    .portal-protected:hover {
+      border-color: rgba(251, 113, 133, 0.55);
+      box-shadow: 0 22px 52px rgba(99, 102, 241, 0.22), 0 0 0 1px rgba(129, 140, 248, 0.24);
+    }
+
+    /* Luminous top-edge accent bars */
+    .top-bar-emerald { position: relative; overflow: hidden; }
+    .top-bar-emerald::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #a3e635, #34d399, #22d3ee);
+    }
+    .top-bar-indigo { position: relative; overflow: hidden; }
+    .top-bar-indigo::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+    }
+    .top-bar-coral { position: relative; overflow: hidden; }
+    .top-bar-coral::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #fb923c, #ff6b4a, #f43f5e);
+    }
+    .top-bar-rainbow { position: relative; overflow: hidden; }
+    .top-bar-rainbow::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #34d399 0%, #38bdf8 35%, #a78bfa 68%, #ff6b4a 100%);
+    }
+
+    .seg-btn { color: #94a3b8; transition: all 0.18s ease; }
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.11); color: #fff; font-weight: 600;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .field {
+      background: rgba(8, 12, 22, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f1f5f9; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field:focus { border-color: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14); }
+    .field::placeholder { color: #64748b; }
+
+    .btn-coral {
+      background: linear-gradient(120deg, #ff7a59, #f43f5e);
+      color: #fff; font-weight: 600; transition: all 0.18s;
+      box-shadow: 0 6px 20px rgba(255, 107, 74, 0.28);
+    }
+    .btn-coral:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-emerald {
+      background: linear-gradient(120deg, #10b981, #34d399);
+      color: #042016; font-weight: 700; transition: all 0.18s;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.26);
+    }
+    .btn-emerald:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-emerald:disabled, .btn-coral:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #e2e8f0; transition: all 0.18s;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(148, 163, 184, 0.38); }
+
+    .btn-wa {
+      background: linear-gradient(120deg, #1ea851, #25d366);
+      color: #031b0c; font-weight: 700; transition: all 0.18s;
+    }
+    .btn-wa:hover { filter: brightness(1.08); }
+
+    .tab-pill {
+      color: #cbd5e1; border: 1px solid transparent; transition: all 0.18s; white-space: nowrap;
+    }
+    .tab-pill:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+    .tab-pill.active {
+      background: linear-gradient(120deg, rgba(99, 102, 241, 0.92), rgba(139, 92, 246, 0.92));
+      color: #fff; font-weight: 600;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+    }
+
+    .lang-pill { color: #94a3b8; transition: all 0.15s; }
+    .lang-pill.active { background: rgba(52, 211, 153, 0.20); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); font-weight: 600; }
+
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 99px; background: #34d399;
+      box-shadow: 0 0 10px #34d399; display: inline-block;
+      animation: pDot 1.8s infinite;
+    }
+    @keyframes pDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+
+    .intro-bar-fill {
+      width: 0%; height: 100%; border-radius: 99px;
+      background: linear-gradient(90deg, #ff6b4a, #fbbf24, #34d399);
+      transition: width 0.12s linear;
+    }
+
+    .wa-wall {
+      background-color: var(--wa-bg);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .wa-bubble {
+      background: var(--wa-bubble); border-radius: 12px 12px 2px 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .pipe-node { border: 1px solid rgba(148, 163, 184, 0.16); background: rgba(10, 15, 28, 0.78); transition: all 0.3s; }
+    .pipe-node.lit-ok { border-color: rgba(52, 211, 153, 0.65); background: rgba(16, 185, 129, 0.12); }
+    .pipe-node.lit-warn { border-color: rgba(251, 191, 36, 0.65); background: rgba(245, 158, 11, 0.12); }
+    .pipe-node.lit-merge { border-color: rgba(129, 140, 248, 0.65); background: rgba(99, 102, 241, 0.14); }
+
+    #map { height: 460px; border-radius: 16px; z-index: 1; }
+    .leaflet-container { background: #101725; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0f172a; color: #f1f5f9; border: 1px solid rgba(148, 163, 184, 0.25); }
+
+    .scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar::-webkit-scrollbar-thumb { background: #2d3a52; border-radius: 8px; }
+    .toast { animation: fadeIn 0.2s ease; }
+  </style>
+</head>
+<body>
+  <div class="nebula-bg">
+    <div class="aurora-orb orb-teal"></div>
+    <div class="aurora-orb orb-violet"></div>
+    <div class="aurora-orb orb-coral"></div>
+    <div class="aurora-orb orb-cyan"></div>
+  </div>
+  <canvas id="constellation-canvas"></canvas>
+  <div class="canvas-scrim"></div>
+  <div id="toast-container" class="fixed z-[130] top-5 right-5 space-y-2 max-w-sm"></div>
+
+  <!-- ==================== SCREEN 1: INTRO SPLASH (video_1.mp4 Match) ==================== -->
+  <section id="screen-intro" class="screen active px-5 py-8">
+    <div class="w-full max-w-[680px] mx-auto space-y-5">
+      <!-- Centered Brand Lockup -->
+      <div class="flex items-center justify-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ff8a5b] via-[#ff6b4a] to-[#e11d48] grid place-items-center text-white shadow-lg shadow-orange-500/35">
+          <i data-lucide="building-2" class="w-5 h-5"></i>
+        </div>
+        <div class="text-left">
+          <div class="font-display text-lg font-bold text-white tracking-tight leading-tight">CampusPulse OS</div>
+          <div class="text-xs text-slate-400">MMMUT Gorakhpur · Hostel Operations · Blocks A–D</div>
+        </div>
+      </div>
+
+      <!-- Isometric Hostel Courtyard Card with 3 Floating Status Pills -->
+      <div class="relative rounded-2xl overflow-hidden border border-white/15 shadow-2xl shadow-black/70 bg-[#121824]">
+        <img id="intro-gif" src="/static/intro.gif" alt="CampusPulse OS Isometric Campus Animation" class="w-full h-auto block"
+             onerror="this.style.display='none'; document.getElementById('intro-fallback').classList.remove('hidden');">
+        <div id="intro-fallback" class="hidden py-24 px-6 text-center bg-gradient-to-br from-[#132231] to-[#0f172a]">
+          <i data-lucide="building-2" class="w-12 h-12 text-emerald-300 mx-auto mb-3"></i>
+          <div class="font-display text-white font-bold">CampusPulse OS Live Workspace</div>
+          <div class="text-xs text-slate-400 mt-1">Place intro.gif inside static/ for the animated courtyard view</div>
+        </div>
+
+        <!-- Pill 1: Top-Left -->
+        <div id="ibadge-1" class="intro-badge absolute top-3.5 left-3.5 inline-flex items-center gap-2 rounded-full bg-[#0b1220]/88 backdrop-blur-md border border-emerald-400/30 px-3 py-1.5 text-[11px] font-medium text-emerald-100 shadow-lg">
+          <span class="pulse-dot"></span>
+          <span>Pulse Triage · Auto-clustering ready</span>
+        </div>
+
+        <!-- Pill 2: Top-Right -->
+        <div id="ibadge-2" class="intro-badge absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0b1220]/88 backdrop-blur-md border border-white/15 px-3 py-1.5 text-[11px] font-medium text-slate-100 shadow-lg">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-300"></i>
+          <span>Auth Guard · RBAC verified</span>
+        </div>
+
+        <!-- Pill 3: Bottom-Left -->
+        <div id="ibadge-3" class="intro-badge absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0b1220]/88 backdrop-blur-md border border-white/15 px-3 py-1.5 text-[11px] font-medium text-slate-100 shadow-lg">
+          <i data-lucide="utensils" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span>Mess Headcount · Synced to outpasses</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Controls -->
+      <div class="space-y-2 pt-0.5 px-1">
+        <div class="w-full h-[3.5px] rounded-full bg-white/10 overflow-hidden">
+          <div id="intro-bar" class="intro-bar-fill"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11.5px] text-slate-400">
+          <span id="intro-status">Opening live hostel workspace…</span>
+          <button type="button" onclick="finishIntro()" class="text-slate-300 hover:text-white font-semibold inline-flex items-center gap-1 transition">
+            <span>Skip intro</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 2: 2-CARD PORTAL SELECTOR (video_1.mp4 Match) ==================== -->
+  <section id="screen-auth" class="screen flex-col items-center justify-center px-5 py-10">
+    <div class="w-full max-w-3xl mx-auto space-y-7">
+      <!-- Centered Floating Emblem + Title -->
+      <div class="text-center space-y-3.5">
+        <div class="hero-emblem w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-[#fbbf24] via-[#ff7a59] to-[#f43f5e] grid place-items-center text-white">
+          <i data-lucide="sparkles" class="w-6 h-6"></i>
+        </div>
+        <div class="text-[10.5px] font-bold uppercase tracking-[0.24em] text-slate-300/90">
+          CAMPUSPULSE OS · MMMUT GORAKHPUR
+        </div>
+        <h1 class="font-display text-3xl sm:text-[46px] font-extrabold text-white tracking-tight leading-[1.08]" data-i18n="auth_title">
+          How would you like to enter?
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300/90 max-w-md mx-auto leading-relaxed" data-i18n="auth_sub">
+          Choose your portal to continue. Faculty and Warden dashboards require verified credentials.
+        </p>
+
+        <!-- Compact Language Switcher -->
+        <div class="pt-1 inline-flex items-center gap-1 glass rounded-full p-1">
+          <span class="text-[11px] text-slate-400 pl-2.5 pr-1 inline-flex items-center gap-1">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-300"></i>
+          </span>
+          <button type="button" onclick="setLanguage('en')" data-lang="en" class="lang-pill active rounded-full px-3 py-1 text-[11px] border border-transparent">English</button>
+          <button type="button" onclick="setLanguage('hi')" data-lang="hi" class="lang-pill rounded-full px-3 py-1 text-[11px] border border-transparent">हिन्दी</button>
+          <button type="button" onclick="setLanguage('hinglish')" data-lang="hinglish" class="lang-pill rounded-full px-3 py-1 text-[11px] border border-transparent">Hinglish</button>
+        </div>
+      </div>
+
+      <!-- Exact 2-Card Side-by-Side Portal Grid from video_1.mp4 -->
+      <div id="portal-cards" class="grid md:grid-cols-2 gap-5 pt-1">
+        <button type="button" onclick="openLoginCard('student')" class="glass-card portal-student rounded-2xl p-6 sm:p-7 text-left flex flex-col justify-between min-h-[225px] group">
+          <div class="space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-emerald-400/18 border border-emerald-400/35 grid place-items-center text-emerald-300">
+              <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="font-display text-[22px] font-bold text-white" data-i18n="role_student">Student</h2>
+              <p class="text-xs text-slate-300/90 mt-2 leading-relaxed" data-i18n="role_student_desc">
+                Report hostel issues with compulsory photo proof, skip ghost meals for ₹35 rebate, request outpasses, claim surplus food, and browse Lost & Found.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-semibold text-amber-300 pt-5">
+            <span data-i18n="enter_student">Enter Student Portal</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+          </div>
+        </button>
+
+        <button type="button" onclick="openLoginCard('warden')" class="glass-card portal-protected rounded-2xl p-6 sm:p-7 text-left flex flex-col justify-between min-h-[225px] group">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="w-10 h-10 rounded-xl bg-sky-400/15 border border-sky-400/35 grid place-items-center text-sky-300">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-400/40 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-rose-200">
+                <i data-lucide="lock" class="w-2.5 h-2.5"></i> PROTECTED
+              </span>
+            </div>
+            <div>
+              <h2 class="font-display text-[22px] font-bold text-white" data-i18n="role_protected">Faculty / Warden</h2>
+              <p class="text-xs text-slate-300/90 mt-2 leading-relaxed" data-i18n="role_protected_desc">
+                Access SLA escalations, worker queues (Electrician, Plumber, IT, Mess), WhatsApp alerts (EN/HI), outpass approvals, Ghost Meal audits, and PDF exports.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-200 pt-5">
+            <span data-i18n="enter_protected">Sign in to Command Center</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+          </div>
+        </button>
+      </div>
+
+      <!-- Focused Sign-in Card (with Warden vs Staff/Worker segmented toggle when Protected) -->
+      <div id="login-card-wrap" class="hidden max-w-md mx-auto">
+        <div id="login-card" class="glass portal-student rounded-3xl p-6 sm:p-7 space-y-5">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="backToPortals()" class="text-xs text-slate-300 hover:text-white inline-flex items-center gap-1">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> <span data-i18n="change_role">Change role</span>
+            </button>
+            <span id="login-role-pill" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/35">STUDENT</span>
+          </div>
+
+          <!-- Warden vs Staff/Worker segmented toggle (shown inside Faculty / Warden login) -->
+          <div id="protected-switch" class="hidden grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/45 border border-white/10">
+            <button type="button" id="seg-warden" onclick="switchProtectedRole('warden')" class="seg-btn active rounded-lg py-2 text-xs">Warden / Admin</button>
+            <button type="button" id="seg-faculty" onclick="switchProtectedRole('faculty')" class="seg-btn rounded-lg py-2 text-xs">Staff / Worker</button>
+          </div>
+
+          <div>
+            <h2 id="login-heading" class="font-display text-2xl font-bold text-white">Student Sign-in</h2>
+            <p class="text-xs text-slate-400 mt-1" data-i18n="login_hint">Enter your ID and registered 10-digit mobile number.</p>
+          </div>
+
+          <div id="student-signup-bar" class="flex items-center justify-between text-xs">
+            <span class="text-slate-400" data-i18n="new_here">New to CampusPulse?</span>
+            <button type="button" id="toggle-register-btn" onclick="toggleRegisterMode()" class="text-emerald-300 font-semibold hover:underline">+ Sign up</button>
+          </div>
+
+          <form id="auth-form" class="space-y-3.5">
+            <div>
+              <label id="auth-id-label" class="block text-xs font-medium text-slate-300 mb-1.5">Roll no.</label>
+              <input id="auth-identifier" required class="field w-full rounded-xl px-4 py-3 text-sm uppercase" placeholder="e.g. 2022CS001">
+            </div>
+            <div id="register-extra" class="hidden space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1" data-i18n="full_name">Full name</label>
+                <input id="auth-fullname" class="field w-full rounded-xl px-4 py-2.5 text-sm" placeholder="Your full name">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1" data-i18n="branch">Branch</label>
+                <select id="auth-branch" class="field w-full rounded-xl px-4 py-2.5 text-sm">
+                  <option>CSE</option><option>IT</option><option>ECE</option><option>EE</option><option>ME</option><option>CE</option><option>MCA</option><option>MBA</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5" data-i18n="mobile_no">Mobile no.</label>
+              <input id="auth-mobile" required type="tel" class="field w-full rounded-xl px-4 py-3 text-sm" placeholder="10-digit mobile number">
+            </div>
+            <button type="submit" id="auth-submit-btn" class="btn-emerald w-full rounded-xl py-3.5 text-sm">Sign in →</button>
+          </form>
+
+          <div class="border-t border-white/10 pt-4">
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-2" data-i18n="demo_login">1-Click Demo Login</div>
+            <div id="demo-pills" class="grid grid-cols-2 gap-1.5 max-h-[200px] overflow-y-auto scrollbar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button type="button" onclick="replayIntro()" class="text-[11px] text-slate-400 hover:text-emerald-300 inline-flex items-center gap-1 transition">
+          <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> Replay intro animation
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 3: MAIN APP SHELL (Screenshot 3 Top-Nav Layout) ==================== -->
+  <div id="screen-app" class="screen pb-14">
+    <!-- Top Sticky Bar -->
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0c111e]/80 backdrop-blur-xl">
+      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="nav-logo-box" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 grid place-items-center text-[#042016] shrink-0 shadow-md">
+            <i data-lucide="building-2" class="w-4 h-4"></i>
+          </div>
+          <span class="font-display font-bold text-base text-white truncate">CampusPulse OS</span>
+          <span id="nav-role-pill" class="hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
+            Student Portal
+          </span>
+          <span id="clock-pill" class="hidden items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold bg-amber-400/15 text-amber-200 border border-amber-400/30">
+            <i data-lucide="clock" class="w-3 h-3"></i> <span id="clock-offset-text">+0h</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Language Quick Switch -->
+          <select id="header-lang-select" onchange="setLanguage(this.value)" class="field rounded-xl px-2.5 py-1.5 text-xs font-medium cursor-pointer">
+            <option value="en">EN</option>
+            <option value="hi">हिन्दी</option>
+            <option value="hinglish">Hinglish</option>
+          </select>
+
+          <button onclick="openWaDrawer()" class="btn-ghost rounded-xl px-3 py-1.5 text-xs inline-flex items-center gap-1.5" title="WhatsApp Outbox">
+            <i data-lucide="message-circle" class="w-4 h-4 text-[#25d366]"></i>
+            <span class="hidden md:inline">WhatsApp</span>
+            <span id="wa-badge" class="rounded-full bg-[#25d366] text-[#041d0e] font-bold text-[10px] px-1.5">0</span>
+          </button>
+
+          <button onclick="refreshAll(true)" class="btn-ghost rounded-xl w-9 h-9 grid place-items-center" title="Refresh">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+
+          <button onclick="logout()" class="btn-ghost rounded-xl px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline" data-i18n="switch_role">Switch Role</span>
+          </button>
+
+          <button id="header-primary-cta" onclick="openReportModal()" class="btn-coral rounded-xl px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span data-i18n="report_issue">Report Issue</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-[1380px] mx-auto px-4 sm:px-6 pt-6 space-y-6">
+      <!-- Hero Banner Card (Screenshot 3 exact look) -->
+      <div id="hero-banner" class="glass top-bar-rainbow rounded-2xl p-5 sm:p-7 flex flex-wrap items-center justify-between gap-5">
+        <div class="space-y-1.5 max-w-2xl">
+          <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+            MMMUT GORAKHPUR · BLOCKS A, B, C & D
+          </div>
+          <h1 id="hero-title" class="font-display text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Student Services Portal
+          </h1>
+          <p id="hero-sub" class="text-xs sm:text-sm text-slate-300">
+            Report maintenance issues with compulsory photo proof, stop ghost meals, request outpasses, or claim surplus food.
+          </p>
+        </div>
+        <div id="hero-kpis" class="flex flex-wrap gap-3"></div>
+      </div>
+
+      <!-- Horizontal Pill Tab Bar -->
+      <div id="tab-bar" class="flex items-center gap-1.5 overflow-x-auto scrollbar glass rounded-2xl p-1.5 w-fit max-w-full"></div>
+
+      <!-- ==================== TAB PANELS ==================== -->
+
+      <!-- 1. HOSTEL ISSUES (Student) -->
+      <section id="tab-s-issues" class="tab-panel space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="setStudentIssueFilter('all')" id="sf-all" class="btn-ghost rounded-xl px-3 py-1.5 text-xs font-semibold text-white">All Campus</button>
+            <button onclick="setStudentIssueFilter('mine')" id="sf-mine" class="btn-ghost rounded-xl px-3 py-1.5 text-xs">My Reports</button>
+          </div>
+          <button onclick="openSosModal()" class="rounded-xl bg-rose-500/15 border border-rose-400/35 text-rose-200 px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-rose-500/25">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> <span data-i18n="sos_btn">Emergency SOS</span>
+          </button>
+        </div>
+
+        <!-- Latest 5-stage pipeline feedback banner -->
+        <div id="student-last-pipeline" class="hidden glass rounded-2xl p-5 space-y-3 border-emerald-400/30">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-display font-bold text-sm text-emerald-300 inline-flex items-center gap-2">
+              <i data-lucide="workflow" class="w-4 h-4"></i> <span id="pipe-banner-title">5-Stage Automation Pipeline Completed</span>
+            </div>
+            <button onclick="openWaDrawer()" class="btn-wa rounded-lg px-3 py-1 text-[11px]">View WhatsApp ↗</button>
+          </div>
+          <div id="student-pipeline-nodes" class="grid md:grid-cols-5 gap-2"></div>
+        </div>
+
+        <div id="s-issues-grid" class="grid md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- 2. MESS FOOD WASTAGE SOLVER & GHOST MEAL (Student + Warden + Mess Manager) -->
+      <section id="tab-mess" class="tab-panel space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="glass-card top-bar-emerald rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400 uppercase font-semibold" data-i18n="mess_surplus">Surplus Available</div>
+            <div id="m-stat-surplus" class="font-display text-3xl font-extrabold text-emerald-300 mt-1.5">0 kg</div>
+          </div>
+          <div class="glass-card top-bar-indigo rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400 uppercase font-semibold" data-i18n="mess_ghost_saved">Ghost Meals Prevented</div>
+            <div id="m-stat-prevented" class="font-display text-3xl font-extrabold text-indigo-300 mt-1.5">0</div>
+          </div>
+          <div class="glass-card top-bar-emerald rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400 uppercase font-semibold" data-i18n="mess_food_saved">Food Saved (Total)</div>
+            <div id="m-stat-saved-kg" class="font-display text-3xl font-extrabold text-white mt-1.5">0 kg</div>
+          </div>
+          <div class="glass-card top-bar-coral rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400 uppercase font-semibold" data-i18n="mess_ghost_audit">Unannounced Ghost Meals</div>
+            <div id="m-stat-ghost" class="font-display text-3xl font-extrabold text-rose-300 mt-1.5">0</div>
+          </div>
+        </div>
+
+        <!-- Ghost Meal Opt-Out Engine -->
+        <div class="glass rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-lg font-bold text-white inline-flex items-center gap-2">
+                <i data-lucide="ghost" class="w-5 h-5 text-indigo-300"></i>
+                <span data-i18n="ghost_title">Ghost Meal Prevention · Today's Headcount</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5" data-i18n="ghost_sub">
+                Skip meals you won't attend before cooking starts. Each skipped meal prevents 450g of waste and credits ₹35 to your mess wallet.
+              </p>
+            </div>
+            <span id="m-weather-badge" class="rounded-full bg-sky-400/15 border border-sky-400/30 px-3 py-1 text-xs text-sky-200">
+              Weather: syncing…
+            </span>
+          </div>
+          <div id="m-meals-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+        </div>
+
+        <!-- Surplus Food Rescue Board -->
+        <div class="grid lg:grid-cols-[1.2fr_0.8fr] gap-5">
+          <div class="glass rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-display text-lg font-bold text-white inline-flex items-center gap-2">
+                  <i data-lucide="utensils" class="w-4 h-4 text-emerald-300"></i>
+                  <span data-i18n="surplus_board">Surplus Food Rescue Board</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Fresh leftover trays available for hostelers or NGO pickup.</p>
+              </div>
+            </div>
+            <div id="m-surplus-list" class="grid sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Post Surplus & Audit (Warden / Mess Manager only) -->
+          <div class="space-y-5">
+            <div id="m-post-surplus-card" class="hidden glass rounded-2xl p-5 space-y-3">
+              <h3 class="font-display font-bold text-sm text-emerald-300">+ Post Surplus Food Tray</h3>
+              <input id="sf-item" class="field w-full rounded-xl px-3 py-2 text-xs" placeholder="Item name (e.g. Paneer Butter Masala & Rice)">
+              <div class="grid grid-cols-2 gap-2">
+                <input id="sf-kg" type="number" step="0.5" class="field rounded-xl px-3 py-2 text-xs" placeholder="Quantity (kg)">
+                <input id="sf-plates" type="number" class="field rounded-xl px-3 py-2 text-xs" placeholder="Approx plates">
+                <select id="sf-meal" class="field rounded-xl px-3 py-2 text-xs"><option>Breakfast</option><option selected>Lunch</option><option>Snacks</option><option>Dinner</option></select>
+                <input id="sf-safe" class="field rounded-xl px-3 py-2 text-xs" value="Today 10:30 PM" placeholder="Safe until">
+              </div>
+              <input id="sf-loc" class="field w-full rounded-xl px-3 py-2 text-xs" value="Central Mess · Counter 1" placeholder="Pickup location">
+              <button onclick="postSurplus()" class="btn-emerald w-full rounded-xl py-2.5 text-xs">Post & Broadcast WhatsApp</button>
+            </div>
+
+            <div id="m-audit-card" class="hidden glass rounded-2xl p-5 space-y-3">
+              <h3 class="font-display font-bold text-sm text-rose-300">Log Post-Meal Ghost Meal Audit</h3>
+              <p class="text-[11px] text-slate-400">Auto-alerts Chief Warden on WhatsApp if ≥15 unannounced ghost meals occur.</p>
+              <div class="grid grid-cols-3 gap-2">
+                <select id="au-meal" class="field rounded-xl px-2.5 py-2 text-xs"><option>Breakfast</option><option selected>Lunch</option><option>Dinner</option></select>
+                <input id="au-cooked" type="number" class="field rounded-xl px-2.5 py-2 text-xs" placeholder="Cooked">
+                <input id="au-served" type="number" class="field rounded-xl px-2.5 py-2 text-xs" placeholder="Served">
+              </div>
+              <input id="au-notes" class="field w-full rounded-xl px-3 py-2 text-xs" placeholder="Optional note (e.g. Rainy evening)">
+              <button onclick="submitMessAudit()" class="btn-coral w-full rounded-xl py-2.5 text-xs">Calculate & Log Ghost Meals</button>
+            </div>
+
+            <div class="glass rounded-2xl p-5">
+              <h3 class="font-display font-bold text-sm text-white mb-3">Saved vs Wasted (kg)</h3>
+              <div class="h-[190px] relative"><canvas id="chart-mess"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. REQUEST OUTPASS & ACADEMICS (Student) -->
+      <section id="tab-s-outpass" class="tab-panel space-y-5">
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="glass rounded-2xl p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 class="font-display text-lg font-bold text-white" data-i18n="outpass_title">Request Outpass + Auto Meal Skip</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Routed directly to Chief Warden (no faculty wait). Auto-skips meals & credits ₹35/meal.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="text-[11px] text-slate-400">From</label><input type="date" id="op-start" class="field w-full rounded-xl px-3 py-2 text-xs mt-1"></div>
+              <div><label class="text-[11px] text-slate-400">To</label><input type="date" id="op-end" class="field w-full rounded-xl px-3 py-2 text-xs mt-1"></div>
+            </div>
+            <input id="op-reason" class="field w-full rounded-xl px-3 py-2.5 text-xs" placeholder="Reason (e.g. Going home for weekend)">
+            <button onclick="createOutpass()" class="btn-emerald rounded-xl px-5 py-2.5 text-xs">Submit Outpass & Sync Meals</button>
+
+            <div class="border-t border-white/10 pt-4">
+              <h3 class="font-display font-bold text-sm text-white mb-2">Attendance Watchdog (75% Rule)</h3>
+              <div id="attendance-box" class="rounded-xl bg-white/[0.04] p-3.5 text-xs text-slate-300">Loading…</div>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 class="font-display text-lg font-bold text-white">Document Approval (Direct Warden)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Approved requests auto-generate a downloadable QR-verified PDF.</p>
+            </div>
+            <select id="ap-type" class="field w-full rounded-xl px-3 py-2.5 text-xs">
+              <option>Bonafide Certificate</option><option>Internship NOC</option><option>Venue Booking</option>
+            </select>
+            <input id="ap-details" class="field w-full rounded-xl px-3 py-2.5 text-xs" placeholder="Purpose / event details">
+            <button onclick="createApproval()" class="btn-emerald rounded-xl px-5 py-2.5 text-xs">Submit to Warden</button>
+            <div id="s-approvals-list" class="border-t border-white/10 pt-3 space-y-2 max-h-[220px] overflow-auto scrollbar"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LOST & FOUND (Compulsory Photo!) -->
+      <section id="tab-lf" class="tab-panel space-y-5">
+        <div class="grid lg:grid-cols-[0.85fr_1.15fr] gap-5">
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-display text-lg font-bold text-white" data-i18n="lf_title">Post Lost or Found Item</h2>
+              <span class="rounded-full bg-rose-500/20 border border-rose-400/35 px-2 py-0.5 text-[10px] font-bold text-rose-200">PHOTO REQUIRED</span>
+            </div>
+            <p class="text-xs text-slate-400">Auto-matches opposing posts by keyword and alerts via WhatsApp.</p>
+            <select id="lf-type" class="field w-full rounded-xl px-3 py-2 text-xs">
+              <option value="lost">I lost something</option><option value="found">I found something</option>
+            </select>
+            <input id="lf-category" class="field w-full rounded-xl px-3 py-2 text-xs" placeholder="Category (ID card, keys, bottle, charger)">
+            <input id="lf-desc" class="field w-full rounded-xl px-3 py-2 text-xs" placeholder="Describe the item">
+            <input id="lf-loc" class="field w-full rounded-xl px-3 py-2 text-xs" placeholder="Last seen / found near">
+            <input id="lf-contact" class="field w-full rounded-xl px-3 py-2 text-xs" placeholder="10-digit mobile number">
+
+            <!-- Compulsory Photo Dropzone -->
+            <label class="block rounded-xl border-2 border-dashed border-rose-400/40 hover:border-emerald-400/60 bg-black/30 p-4 text-center cursor-pointer transition">
+              <input id="lf-photo" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" class="hidden" onchange="previewFile(this, 'lf-preview', 'lf-photo-label')">
+              <img id="lf-preview" class="hidden max-h-32 mx-auto rounded-lg mb-2 object-cover">
+              <div class="inline-flex items-center gap-1.5 text-xs text-slate-200 font-medium">
+                <i data-lucide="camera" class="w-4 h-4 text-rose-300"></i>
+                <span id="lf-photo-label">Upload / Capture Item Photo (Compulsory) *</span>
+              </div>
+            </label>
+
+            <button onclick="postLostFound()" id="lf-submit-btn" class="btn-emerald w-full rounded-xl py-2.5 text-xs">Post & Auto-Match</button>
+            <div id="lf-match-result" class="hidden"></div>
+          </div>
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-display text-lg font-bold text-white">Community Board</h2>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="setLfFilter('all')" id="lff-all" class="btn-ghost rounded-lg px-2.5 py-1 text-[10px] font-semibold text-white">All</button>
+                <button type="button" onclick="setLfFilter('lost')" id="lff-lost" class="btn-ghost rounded-lg px-2.5 py-1 text-[10px]">Lost</button>
+                <button type="button" onclick="setLfFilter('found')" id="lff-found" class="btn-ghost rounded-lg px-2.5 py-1 text-[10px]">Found</button>
+                <button type="button" onclick="setLfFilter('matched')" id="lff-matched" class="btn-ghost rounded-lg px-2.5 py-1 text-[10px]">Matched</button>
+                <button type="button" onclick="rematchLostFound()" class="btn-emerald rounded-lg px-2.5 py-1 text-[10px] inline-flex items-center gap-1">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i> Rescan Matches
+                </button>
+              </div>
+            </div>
+            <div id="lf-grid" class="grid sm:grid-cols-2 gap-3 max-h-[560px] overflow-auto scrollbar"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. WORKER QUEUE (Faculty/Staff — NO Approvals!) -->
+      <section id="tab-f-queue" class="tab-panel space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-slate-300">
+            Showing tasks assigned to <b id="f-dept-label" class="text-indigo-300">—</b>. Wrong department? Use <b>Reassign</b> on any card.
+          </div>
+          <label class="glass rounded-xl px-3 py-2 text-xs inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="f-show-all" class="accent-emerald-400" onchange="renderAll()">
+            <span>View all campus tickets</span>
+          </label>
+        </div>
+        <div id="f-queue-grid" class="grid md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- 6. WARDEN COMMAND CENTER -->
+      <section id="tab-w-overview" class="tab-panel space-y-5">
+        <div class="glass top-bar-coral rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-widest text-orange-300">Judge Demo Controls</div>
+            <h2 class="font-display text-lg font-bold text-white mt-0.5">Time-Travel SLA Escalation & Executive PDF</h2>
+            <p class="text-xs text-slate-400">Advance the campus clock to trigger 50% Caretaker & 100% Chief Warden WhatsApp escalations.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="simulateTime(3)" class="btn-ghost rounded-xl px-3.5 py-2 text-xs font-semibold">⏩ +3h</button>
+            <button onclick="simulateTime(6)" class="btn-coral rounded-xl px-4 py-2 text-xs">⏩ Simulate +6h</button>
+            <button onclick="resetClock()" class="btn-ghost rounded-xl px-3 py-2 text-xs">↺ Reset</button>
+            <button onclick="downloadExecPdf()" class="btn-emerald rounded-xl px-3.5 py-2 text-xs">📄 Executive PDF</button>
+          </div>
+        </div>
+        <div id="sim-result"></div>
+
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="glass rounded-2xl p-5">
+            <h3 class="font-display font-bold text-sm text-white mb-3">Incidents by Department</h3>
+            <div class="h-[220px] relative"><canvas id="chart-dept"></canvas></div>
+          </div>
+          <div class="glass rounded-2xl p-5">
+            <h3 class="font-display font-bold text-sm text-white mb-3">Priority Alerts & SOS</h3>
+            <div id="w-alerts-list" class="space-y-2 max-h-[220px] overflow-auto scrollbar"></div>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display font-bold text-base text-white">All Campus Incidents</h3>
+            <div class="flex gap-2">
+              <select id="wf-status" onchange="renderAll()" class="field rounded-xl px-3 py-1.5 text-xs">
+                <option value="ALL">All Statuses</option><option>OPEN</option><option>IN_PROGRESS</option><option>CARETAKER_ALERTED</option><option>WARDEN_ESCALATED</option><option>RESOLVED</option><option>VERIFIED</option>
+              </select>
+              <select id="wf-dept" onchange="renderAll()" class="field rounded-xl px-3 py-1.5 text-xs">
+                <option value="ALL">All Departments</option><option>Electrician</option><option>Plumber</option><option>IT/Wi-Fi</option><option>Mess Manager</option><option>Academic/AV</option><option>General Maintenance</option>
+              </select>
+            </div>
+          </div>
+          <div id="w-tickets-grid" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- 7. WARDEN AUTOMATION PIPELINE -->
+      <section id="tab-w-pipeline" class="tab-panel space-y-5">
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-lg font-bold text-white">Automation Pipeline & Settings</h2>
+              <p class="text-xs text-slate-400">Weighted NLP routing, 30s SLA watchdog, Ghost Meal solver, hotspot detector & webhooks.</p>
+            </div>
+            <button onclick="runSweep()" class="btn-emerald rounded-xl px-4 py-2 text-xs">⚡ Run Sweep Now</button>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Default WhatsApp Language</label>
+              <select id="set-wa-lang" class="field w-full rounded-xl px-3 py-2 text-xs">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="both">Bilingual (हिन्दी + English)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Registered Hostelers (Mess)</label>
+              <input id="set-hostelers" type="number" min="10" max="5000" class="field w-full rounded-xl px-3 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Hotspot Threshold (24h)</label>
+              <input id="set-hotspot" type="number" min="2" max="20" class="field w-full rounded-xl px-3 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Webhook URL (n8n / Make)</label>
+              <input id="set-webhook" type="url" class="field w-full rounded-xl px-3 py-2 text-xs" placeholder="https://hook...">
+            </div>
+          </div>
+          <button onclick="saveSettings()" class="btn-ghost rounded-xl px-4 py-2 text-xs font-semibold">Save Settings</button>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <h3 class="font-display font-bold text-base text-white mb-3">Live Automation Audit Log</h3>
+          <div id="w-runs-list" class="space-y-2 max-h-[480px] overflow-auto scrollbar"></div>
+        </div>
+      </section>
+
+      <!-- 8. WARDEN STAFF WHATSAPP DIRECTORY (English + Hindi) -->
+      <section id="tab-w-directory" class="tab-panel space-y-5">
+        <div class="glass top-bar-emerald rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-lg font-bold text-white">Staff & Chief Warden WhatsApp Directory</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Edit any number to test live with judges. Choose <b>हिन्दी</b> per staff member or globally!</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400">All WA:</span>
+            <button onclick="setGlobalWaLang('en')" id="gwa-en" class="lang-pill btn-ghost rounded-lg px-2.5 py-1 text-xs">English</button>
+            <button onclick="setGlobalWaLang('hi')" id="gwa-hi" class="lang-pill btn-ghost rounded-lg px-2.5 py-1 text-xs">हिन्दी</button>
+            <button onclick="setGlobalWaLang('both')" id="gwa-both" class="lang-pill btn-ghost rounded-lg px-2.5 py-1 text-xs">Both</button>
+            <label class="glass rounded-lg px-2.5 py-1 text-xs inline-flex items-center gap-1.5 cursor-pointer ml-1">
+              <input type="checkbox" id="toggle-auto-open-wa" class="accent-emerald-400" onchange="setAutoOpenWa(this.checked)">
+              <span>Auto-open</span>
+            </label>
+          </div>
+        </div>
+        <div id="staff-dir-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        <div class="glass rounded-2xl p-5 space-y-3">
+          <h3 class="font-display font-bold text-sm text-white">+ Add Custom Staff / Department</h3>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <input id="new-sc-dept" class="field rounded-xl px-3 py-2 text-xs" placeholder="Department (e.g. Carpenter)">
+            <input id="new-sc-role" class="field rounded-xl px-3 py-2 text-xs" placeholder="Role label">
+            <input id="new-sc-name" class="field rounded-xl px-3 py-2 text-xs" placeholder="Staff name">
+            <input id="new-sc-phone" class="field rounded-xl px-3 py-2 text-xs" placeholder="10-digit WhatsApp no.">
+            <button type="button" onclick="addStaffContact()" class="btn-emerald rounded-xl px-4 py-2 text-xs">Add Contact</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. WARDEN APPROVALS (Direct Warden Only) -->
+      <section id="tab-w-approvals" class="tab-panel space-y-5">
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="glass rounded-2xl p-5">
+            <h3 class="font-display font-bold text-base text-white mb-3">Document Approvals (Direct Warden)</h3>
+            <div id="w-approvals-list" class="divide-y divide-white/10"></div>
+          </div>
+          <div class="glass rounded-2xl p-5">
+            <h3 class="font-display font-bold text-base text-white mb-3">Outpass Requests (Meal-Skip Synced)</h3>
+            <div id="w-outpasses-list" class="divide-y divide-white/10"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. WHATSAPP OUTBOX -->
+      <section id="tab-wa" class="tab-panel space-y-4">
+        <div class="wa-wall rounded-2xl p-5 border border-white/15 max-h-[600px] overflow-auto scrollbar space-y-3" id="wa-full-list"></div>
+      </section>
+
+      <!-- 11. CAMPUS MAP -->
+      <section id="tab-map" class="tab-panel space-y-4">
+        <div class="glass rounded-2xl p-5">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <div>
+              <h2 class="font-display text-lg font-bold text-white">MMMUT Gorakhpur Live Map</h2>
+              <p class="text-xs text-slate-400">26.7314° N, 83.4331° E · Open incidents & campus facilities</p>
+            </div>
+            <div class="flex gap-2 text-[11px]">
+              <span class="rounded-full bg-rose-500/20 text-rose-200 px-2.5 py-0.5">● Open Issues</span>
+              <span class="rounded-full bg-emerald-500/20 text-emerald-200 px-2.5 py-0.5">● Resources</span>
+            </div>
+          </div>
+          <div id="map"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== REPORT ISSUE MODAL (Compulsory Photo + Live Routing) ==================== -->
+  <div id="report-modal" class="hidden fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto">
+    <div class="glass top-bar-coral rounded-3xl w-full max-w-xl max-h-[92vh] overflow-y-auto scrollbar p-6 space-y-4 my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-xl font-bold text-white" data-i18n="report_title">Report a Hostel Problem</h3>
+          <p class="text-xs text-slate-400" data-i18n="report_sub">Photo proof is mandatory. We auto-assign the right worker & alert on WhatsApp.</p>
+        </div>
+        <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="fillIssue('g64 socket is not working and sparking','Tagore Bhawan','2')" class="btn-ghost rounded-full px-2.5 py-1 text-[11px]">⚡ Socket sparking</button>
+        <button type="button" onclick="fillIssue('Mess hall ceiling fan not working','Central Mess','Ground')" class="btn-ghost rounded-full px-2.5 py-1 text-[11px]">🌀 Mess fan broken</button>
+        <button type="button" onclick="fillIssue('2nd floor washroom pipe is leaking water','Subhash Bhawan','2')" class="btn-ghost rounded-full px-2.5 py-1 text-[11px]">💧 Pipe leak</button>
+        <button type="button" onclick="fillIssue('Wi-Fi signal very weak AP offline','Block C Lab 3','1')" class="btn-ghost rounded-full px-2.5 py-1 text-[11px]">📶 Wi-Fi signal</button>
+      </div>
+
+      <form id="ticket-form" class="space-y-3">
+        <textarea id="issue-desc" name="description" required minlength="3" rows="3" oninput="schedulePreview()" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Describe the problem (English, Hinglish, or हिन्दी)…"></textarea>
+        <div class="grid sm:grid-cols-2 gap-2.5">
+          <input id="issue-loc" name="location" required oninput="schedulePreview()" class="field rounded-xl px-3.5 py-2.5 text-xs" placeholder="Location (e.g. Tagore Bhawan, Room 204)">
+          <input id="issue-floor" name="floor" class="field rounded-xl px-3.5 py-2.5 text-xs" value="Ground" placeholder="Floor / Block">
+        </div>
+
+        <!-- Live Auto-Routing Preview + Override -->
+        <div class="rounded-xl bg-indigo-500/10 border border-indigo-400/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="inline-flex items-center gap-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-indigo-300"></i>
+            <span id="route-preview-text" class="text-indigo-200">Type issue to auto-detect worker…</span>
+          </div>
+          <select id="issue-dept-override" class="field rounded-lg px-2 py-1 text-[11px]">
+            <option value="">Auto-detect</option>
+            <option value="Electrician">Electrician</option>
+            <option value="Plumber">Plumber</option>
+            <option value="IT/Wi-Fi">IT/Wi-Fi</option>
+            <option value="Mess Manager">Mess Manager</option>
+            <option value="Academic/AV">Academic/AV</option>
+            <option value="General Maintenance">General Maintenance</option>
+          </select>
+        </div>
+
+        <!-- Mandatory Photo Dropzone -->
+        <label class="block rounded-xl border-2 border-dashed border-rose-400/45 hover:border-emerald-400/65 bg-black/30 p-4 text-center cursor-pointer transition">
+          <input id="issue-photo" name="photo" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" class="hidden" onchange="previewFile(this, 'issue-preview', 'issue-photo-label')">
+          <img id="issue-preview" class="hidden max-h-36 mx-auto rounded-lg mb-2 object-cover">
+          <div class="inline-flex items-center gap-2 text-xs font-semibold text-slate-100">
+            <i data-lucide="camera" class="w-4 h-4 text-rose-300"></i>
+            <span id="issue-photo-label">Attach / Capture Photo Proof (Mandatory) *</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-1">JPG, PNG or WebP · max 8 MB</div>
+        </label>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" id="voice-btn" class="btn-ghost rounded-xl px-3.5 py-2.5 text-xs inline-flex items-center gap-1.5">
+            <i data-lucide="mic" class="w-3.5 h-3.5 text-emerald-300"></i> Voice
+          </button>
+          <button type="submit" id="ticket-submit-btn" class="btn-coral rounded-xl px-5 py-2.5 text-xs inline-flex items-center gap-1.5">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> <span data-i18n="submit_report">Run Pipeline & Submit</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE-OVER WHATSAPP DRAWER ==================== -->
+  <div id="wa-drawer" class="hidden fixed inset-0 z-[110] bg-black/65 backdrop-blur-sm justify-end">
+    <div class="w-full max-w-[420px] h-full bg-[#111b21] border-l border-white/10 flex flex-col shadow-2xl">
+      <div class="bg-[#202c33] px-4 py-3.5 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-[#25d366] text-[#041d0e] grid place-items-center font-bold text-xs">WA</div>
+          <div>
+            <div class="text-sm font-semibold text-white">CampusPulse Bot</div>
+            <div class="text-[10px] text-[#8696a0]">English & हिन्दी live dispatch feed</div>
+          </div>
+        </div>
+        <button onclick="closeWaDrawer()" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="wa-drawer-list" class="wa-wall flex-1 p-3.5 overflow-y-auto scrollbar space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PROOF & SOS MODALS ==================== -->
+  <div id="proof-modal" class="hidden fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="glass top-bar-emerald rounded-2xl w-full max-w-md p-6 space-y-4">
+      <h3 class="font-display font-bold text-lg text-white">Submit Resolution Proof</h3>
+      <p class="text-xs text-slate-400">Ticket <b id="proof-label" class="text-white"></b> will be marked RESOLVED and the student will be pinged on WhatsApp.</p>
+      <textarea id="proof-note" rows="3" class="field w-full rounded-xl p-3 text-sm" placeholder="Describe the fix (e.g. Replaced faulty socket and tested)"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('proof-modal')" class="btn-ghost rounded-xl px-4 py-2 text-xs">Cancel</button>
+        <button onclick="submitProof()" class="btn-emerald rounded-xl px-4 py-2 text-xs">Mark Resolved</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sos-modal" class="hidden fixed inset-0 z-[110] bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="glass top-bar-coral rounded-2xl w-full max-w-md p-6 space-y-4">
+      <h3 class="font-display font-bold text-lg text-rose-300 inline-flex items-center gap-2"><i data-lucide="alert-triangle" class="w-5 h-5"></i> Emergency SOS</h3>
+      <p class="text-xs text-slate-300">Immediately sends CRITICAL WhatsApp alerts to <b>Chief Warden</b> and <b>MMMUT Security</b>.</p>
+      <input id="sos-loc" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" value="Tagore Bhawan, MMMUT">
+      <input id="sos-msg" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" value="Urgent emergency assistance needed!">
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('sos-modal')" class="btn-ghost rounded-xl px-4 py-2 text-xs">Cancel</button>
+        <button onclick="sendSOS()" class="btn-coral rounded-xl px-5 py-2 text-xs">Send SOS Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => [...document.querySelectorAll(s)];
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtWa = (txt) => esc(txt).replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+
+    // ---------- Multilingual i18n (English / हिन्दी / Hinglish) ----------
+    const I18N = {
+      en: {
+        auth_title: "How would you like to enter?",
+        auth_sub: "Choose your preferred language and portal to continue. Staff and Warden dashboards require verified credentials.",
+        lang_label: "Language:",
+        role_student: "Student",
+        role_student_desc: "Report hostel issues with compulsory photo proof, skip ghost meals for ₹35 rebate, claim surplus food, and post Lost & Found.",
+        enter_student: "Enter Student Portal",
+        role_protected: "Faculty / Warden",
+        role_protected_desc: "Access SLA escalations, worker queues (Electrician, Plumber, IT, Mess), WhatsApp alerts (EN/HI), outpass approvals, Ghost Meal audits, and PDF exports.",
+        enter_protected: "Sign in to Command Center",
+        role_worker: "Staff / Workers",
+        role_worker_desc: "Electrician, Plumber, IT/Wi-Fi, Mess & Maintenance queue. View assigned tasks, upload resolution proof, and check WhatsApp alerts.",
+        enter_worker: "Sign in to Work Queue",
+        role_warden: "Warden / Admin",
+        role_warden_desc: "SLA escalations, WhatsApp directory (English/Hindi), direct outpass & document approvals, Ghost Meal audits, and PDF reports.",
+        enter_warden: "Sign in to Command Center",
+        change_role: "Change role",
+        login_hint: "Enter your ID and registered 10-digit mobile number.",
+        new_here: "New to CampusPulse?",
+        full_name: "Full name",
+        branch: "Branch",
+        mobile_no: "Mobile no.",
+        demo_login: "1-Click Demo Login",
+        switch_role: "Switch Role",
+        report_issue: "Report Issue",
+        sos_btn: "Emergency SOS",
+        mess_surplus: "Surplus Available",
+        mess_ghost_saved: "Ghost Meals Prevented",
+        mess_food_saved: "Food Saved (Total)",
+        mess_ghost_audit: "Unannounced Ghost Meals",
+        ghost_title: "Ghost Meal Prevention · Today's Headcount",
+        ghost_sub: "Skip meals you won't attend before cooking starts. Each skipped meal prevents 450g of waste and credits ₹35 to your mess wallet.",
+        surplus_board: "Surplus Food Rescue Board",
+        outpass_title: "Request Outpass + Auto Meal Skip",
+        lf_title: "Post Lost or Found Item",
+        report_title: "Report a Hostel Problem",
+        report_sub: "Photo proof is mandatory. We auto-assign the right worker & alert on WhatsApp.",
+        submit_report: "Run Pipeline & Submit",
+        hero_student: "Student Services Portal",
+        hero_student_sub: "Report maintenance issues with compulsory photo proof, stop ghost meals, request outpasses, or claim surplus food.",
+        hero_worker: "Staff Maintenance Queue",
+        hero_worker_sub: "Only tasks assigned to your department appear here. Submit proof once fixed to notify the student automatically.",
+        hero_warden: "Chief Warden Command Center",
+        hero_warden_sub: "Live SLA escalations, bilingual WhatsApp dispatch, direct approvals, and Mess Food Wastage analytics.",
+      },
+      hi: {
+        auth_title: "आप कैसे प्रवेश करना चाहते हैं?",
+        auth_sub: "आगे बढ़ने के लिए अपनी भाषा और पोर्टल चुनें। स्टाफ और वार्डन डैशबोर्ड के लिए सत्यापित लॉगिन आवश्यक है।",
+        lang_label: "भाषा:",
+        role_student: "छात्र (Student)",
+        role_student_desc: "अनिवार्य फ़ोटो के साथ हॉस्टल समस्या दर्ज करें, ₹35 रिबेट के लिए भोजन स्किप करें, अतिरिक्त भोजन क्लेम करें और खोया-पाया पोस्ट करें।",
+        enter_student: "छात्र पोर्टल खोलें",
+        role_protected: "कर्मचारी / वार्डन",
+        role_protected_desc: "SLA एस्केलेशन, कार्य सूची (इलेक्ट्रीशियन, प्लंबर, आईटी, मेस), व्हाट्सएप अलर्ट (हिन्दी/EN), आउटपास स्वीकृति, घोस्ट मील ऑडिट और PDF रिपोर्ट।",
+        enter_protected: "कमांड सेंटर में लॉगिन करें",
+        role_worker: "कर्मचारी / स्टाफ",
+        role_worker_desc: "इलेक्ट्रीशियन, प्लंबर, आईटी, मेस और मेंटेनेंस कार्य सूची। अपने विभाग के कार्य देखें और समाधान प्रमाण अपलोड करें।",
+        enter_worker: "कार्य सूची में लॉगिन करें",
+        role_warden: "वार्डन / एडमिन",
+        role_warden_desc: "SLA एस्केलेशन, व्हाट्सएप डायरेक्टरी (हिन्दी/अंग्रेजी), सीधी आउटपास स्वीकृति, घोस्ट मील ऑडिट और PDF रिपोर्ट।",
+        enter_warden: "कमांड सेंटर खोलें",
+        change_role: "भूमिका बदलें",
+        login_hint: "अपना आईडी और पंजीकृत 10 अंकों का मोबाइल नंबर दर्ज करें।",
+        new_here: "नए छात्र हैं?",
+        full_name: "पूरा नाम",
+        branch: "शाखा (Branch)",
+        mobile_no: "मोबाइल नंबर",
+        demo_login: "1-क्लिक डेमो लॉगिन",
+        switch_role: "भूमिका बदलें",
+        report_issue: "समस्या दर्ज करें",
+        sos_btn: "आपातकालीन SOS",
+        mess_surplus: "उपलब्ध अतिरिक्त भोजन",
+        mess_ghost_saved: "बचाए गए घोस्ट मील",
+        mess_food_saved: "कुल बचाया गया भोजन",
+        mess_ghost_audit: "बिना सूचना अनुपस्थित",
+        ghost_title: "घोस्ट मील रोकथाम · आज की संख्या",
+        ghost_sub: "यदि आप खाना नहीं खाएँगे तो पहले ही स्किप करें। हर स्किप पर 450 ग्राम भोजन बचता है और ₹35 रिबेट मिलता है।",
+        surplus_board: "अतिरिक्त भोजन बचाव बोर्ड",
+        outpass_title: "आउटपास अनुरोध + ऑटो मील स्किप",
+        lf_title: "खोया या पाया सामान पोस्ट करें",
+        report_title: "हॉस्टल समस्या दर्ज करें",
+        report_sub: "फ़ोटो प्रमाण अनिवार्य है। सही कर्मचारी को अपने आप असाइन व व्हाट्सएप होगा।",
+        submit_report: "पाइपलाइन चलाएँ और सबमिट करें",
+        hero_student: "छात्र सेवा पोर्टल",
+        hero_student_sub: "अनिवार्य फ़ोटो प्रमाण के साथ शिकायत दर्ज करें, घोस्ट मील रोकें, आउटपास माँगें या अतिरिक्त भोजन क्लेम करें।",
+        hero_worker: "स्टाफ मेंटेनेंस कार्य सूची",
+        hero_worker_sub: "यहाँ केवल आपके विभाग के कार्य दिखते हैं। काम पूरा होने पर प्रमाण डालें, छात्र को ऑटो व्हाट्सएप जाएगा।",
+        hero_warden: "चीफ वार्डन कमांड सेंटर",
+        hero_warden_sub: "लाइव SLA एस्केलेशन, हिन्दी/अंग्रेजी व्हाट्सएप, सीधी स्वीकृतियाँ और मेस भोजन बर्बादी विश्लेषण।",
+      },
+      hinglish: {
+        auth_title: "Aap kaise enter karna chahte hain?",
+        auth_sub: "Apni pasandida language aur portal choose karein. Staff aur Warden ke liye verified login zaroori hai.",
+        lang_label: "Bhasha:",
+        role_student: "Student",
+        role_student_desc: "Compulsory photo proof ke saath problem report karein, ₹35 rebate ke liye meal skip karein, aur surplus food claim karein.",
+        enter_student: "Student Portal Kholein",
+        role_protected: "Faculty / Warden",
+        role_protected_desc: "SLA escalations, worker queues (Electrician, Plumber, IT, Mess), WhatsApp alerts (EN/HI), outpass approvals, Ghost Meal audits aur PDF reports.",
+        enter_protected: "Command Center Kholein",
+        role_worker: "Staff / Workers",
+        role_worker_desc: "Electrician, Plumber, IT/Wi-Fi, Mess & Maintenance queue. Apne assigned kaam dekhein aur proof upload karein.",
+        enter_worker: "Work Queue Mein Login Karein",
+        role_warden: "Warden / Admin",
+        role_warden_desc: "SLA escalation, WhatsApp directory (Hindi/English), direct outpass approval, Ghost Meal audit aur PDF reports.",
+        enter_warden: "Command Center Kholein",
+        change_role: "Role badlein",
+        login_hint: "Apna ID aur 10-digit mobile number daalein.",
+        new_here: "Naye student hain?",
+        full_name: "Poora naam",
+        branch: "Branch",
+        mobile_no: "Mobile number",
+        demo_login: "1-Click Demo Login",
+        switch_role: "Role Badlein",
+        report_issue: "Report Karein",
+        sos_btn: "Emergency SOS",
+        mess_surplus: "Surplus Khana",
+        mess_ghost_saved: "Ghost Meals Bachaye",
+        mess_food_saved: "Total Khana Bachaya",
+        mess_ghost_audit: "Bina Bataye Absent",
+        ghost_title: "Ghost Meal Solver · Aaj Ki Headcount",
+        ghost_sub: "Agar khana nahi khana toh pehle skip karein. Har skip par 450g waste bachta hai aur ₹35 credit milta hai.",
+        surplus_board: "Surplus Food Rescue Board",
+        outpass_title: "Outpass Request + Auto Meal Skip",
+        lf_title: "Lost ya Found Item Post Karein",
+        report_title: "Hostel Problem Report Karein",
+        report_sub: "Photo proof compulsory hai. Sahi worker ko automatically assign aur WhatsApp jayega.",
+        submit_report: "Submit & Auto-Route Karein",
+        hero_student: "Student Services Portal",
+        hero_student_sub: "Compulsory photo proof ke saath issue report karein, ghost meals rokein, outpass maangein ya surplus food claim karein.",
+        hero_worker: "Staff Maintenance Queue",
+        hero_worker_sub: "Sirf aapke department ke kaam yahan dikhenge. Fix karke proof upload karein, student ko WhatsApp chala jayega.",
+        hero_warden: "Chief Warden Command Center",
+        hero_warden_sub: "Live SLA escalations, Hindi/English WhatsApp, direct approvals aur Mess Food Wastage analytics.",
+      },
+    };
+
+    let currentLang = localStorage.getItem('cp_lang') || 'en';
+    const tr = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+
+    function applyTranslations() {
+      $$('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+      $$('.lang-pill[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === currentLang));
+      const sel = $('#header-lang-select');
+      if (sel) sel.value = currentLang;
+      if (currentUser) updateHeroText();
+    }
+
+    async function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      localStorage.setItem('cp_lang', lang);
+      applyTranslations();
+      if (authToken) {
+        try { await api('/api/auth/language', { method: 'PATCH', body: JSON.stringify({ preferred_lang: lang }) }); } catch (_) {}
+      }
+      toast(lang === 'hi' ? 'भाषा हिन्दी सेट हो गई' : lang === 'hinglish' ? 'Language Hinglish set ho gayi' : 'Language set to English');
+    }
+
+    // ---------- Luminous Colored-Gradient Constellation + Bokeh Canvas (video_1.mp4 Match) ----------
+    (function initConstellation() {
+      const canvas = $('#constellation-canvas');
+      const ctx = canvas.getContext('2d');
+      let W, H, nodes = [], bokeh = [];
+      const mouse = { x: -999, y: -999 };
+      const palette = [
+        [52, 211, 153],   // emerald
+        [56, 189, 248],   // cyan-sky
+        [167, 139, 250],  // violet
+        [255, 107, 74],   // coral
+        [251, 191, 36],   // amber
+        [236, 72, 153],   // pink
+      ];
+      const rgbStr = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+        const count = Math.min(78, Math.max(36, Math.floor((W * H) / 18500)));
+        nodes = Array.from({ length: count }, () => ({
+          x: Math.random() * W, y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.44, vy: (Math.random() - 0.5) * 0.44,
+          r: 1.8 + Math.random() * 2.5,
+          tw: Math.random() * Math.PI * 2,
+          c: palette[Math.floor(Math.random() * palette.length)],
+        }));
+        bokeh = Array.from({ length: 14 }, () => ({
+          x: Math.random() * W, y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.16, vy: (Math.random() - 0.5) * 0.16,
+          r: 22 + Math.random() * 44,
+          c: palette[Math.floor(Math.random() * palette.length)],
+        }));
+      }
+      window.addEventListener('resize', resize);
+      window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+      resize();
+
+      function tick() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Soft glowing bokeh orbs drifting behind lines
+        for (const o of bokeh) {
+          o.x += o.vx; o.y += o.vy;
+          if (o.x < -o.r) o.x = W + o.r;
+          if (o.x > W + o.r) o.x = -o.r;
+          if (o.y < -o.r) o.y = H + o.r;
+          if (o.y > H + o.r) o.y = -o.r;
+          const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+          g.addColorStop(0, rgbStr(o.c, 0.14));
+          g.addColorStop(0.55, rgbStr(o.c, 0.05));
+          g.addColorStop(1, rgbStr(o.c, 0));
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Colored gradient constellation links
+        const maxDist = 175;
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          a.x += a.vx; a.y += a.vy; a.tw += 0.025;
+          if (a.x < 0 || a.x > W) a.vx *= -1;
+          if (a.y < 0 || a.y > H) a.vy *= -1;
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const dist = Math.hypot(a.x - b.x, a.y - b.y);
+            if (dist < maxDist) {
+              const alpha = (1 - dist / maxDist) * 0.44;
+              const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+              grad.addColorStop(0, rgbStr(a.c, alpha));
+              grad.addColorStop(1, rgbStr(b.c, alpha));
+              ctx.strokeStyle = grad;
+              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            }
+          }
+
+          const md = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+          if (md < 185) {
+            ctx.strokeStyle = rgbStr(a.c, (1 - md / 185) * 0.6);
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+          }
+
+          // Bright halo + hot white core node
+          const pulse = 0.8 + 0.28 * Math.sin(a.tw);
+          const hr = a.r * 5.2 * pulse;
+          const ng = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, hr);
+          ng.addColorStop(0, `rgba(255,255,255,0.92)`);
+          ng.addColorStop(0.22, rgbStr(a.c, 0.72));
+          ng.addColorStop(0.6, rgbStr(a.c, 0.14));
+          ng.addColorStop(1, rgbStr(a.c, 0));
+          ctx.fillStyle = ng;
+          ctx.beginPath(); ctx.arc(a.x, a.y, hr, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    // ---------- State ----------
+    let authToken = localStorage.getItem('cp_token') || '';
+    let currentUser = null;
+    let selectedAuthRole = 'student';
+    let isRegister = false;
+    let allDemos = [];
+    let data = { tickets: [], my_tickets: [], alerts: [], approvals: [], outpasses: [], lost_found: [], staff_contacts: [], whatsapp_logs: [], automation_runs: [], resources: [], stats: {} };
+    let messData = null;
+    let studentFilter = 'all';
+    let lfFilter = 'all';
+    let activeProofId = null;
+    let previewTimer = null;
+    let campusMap = null, mapLayer = null, deptChart = null, messChart = null;
+    let introTimer = null;
+
+    function toast(msg, type = 'ok') {
+      const el = document.createElement('div');
+      const tone = type === 'error' ? 'border-rose-400/50 text-rose-200' : type === 'warn' ? 'border-amber-400/50 text-amber-200' : 'border-emerald-400/45 text-emerald-100';
+      el.className = `toast glass rounded-xl px-4 py-3 text-xs font-medium ${tone}`;
+      el.textContent = msg;
+      $('#toast-container').append(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    async function api(url, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+      if (!(opts.body instanceof FormData) && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, { ...opts, headers });
+      const body = await res.json().catch(() => ({ detail: 'Unexpected server response' }));
+      if (res.status === 401 && !url.includes('/api/auth/login')) {
+        authToken = ''; localStorage.removeItem('cp_token'); currentUser = null;
+        showScreen('auth');
+        throw new Error('Please sign in again.');
+      }
+      if (!res.ok) throw new Error(body.detail || 'Request failed');
+      return body;
+    }
+
+    function showScreen(name) {
+      const intro = $('#screen-intro');
+      if (name !== 'intro' && intro) {
+        intro.classList.remove('active', 'intro-exit');
+      }
+      $$('.screen').forEach((s) => {
+        if (s.id !== 'screen-intro') s.classList.remove('active');
+      });
+      const target = $(`#screen-${name}`);
+      target.classList.add('active');
+      if (name === 'auth') {
+        target.classList.remove('auth-enter');
+        void target.offsetWidth;
+        target.classList.add('auth-enter');
+      }
+      lucide.createIcons();
+    }
+
+    // ---------- Cinematic Intro Splash (video_1.mp4 timing & blur-zoom exit) ----------
+    let introBadgeTimers = [];
+    function startIntro() {
+      introBadgeTimers.forEach(clearTimeout);
+      introBadgeTimers = [];
+      clearInterval(introTimer);
+
+      const intro = $('#screen-intro');
+      intro.classList.remove('intro-exit');
+      intro.classList.add('active');
+      ['ibadge-1', 'ibadge-2', 'ibadge-3'].forEach((id) => $(`#${id}`)?.classList.remove('show'));
+      $('#intro-bar').style.width = '0%';
+      $('#intro-status').textContent = 'Opening live hostel workspace…';
+      lucide.createIcons();
+
+      // Sequential status pill pop-in
+      introBadgeTimers.push(setTimeout(() => $('#ibadge-1')?.classList.add('show'), 140));
+      introBadgeTimers.push(setTimeout(() => $('#ibadge-2')?.classList.add('show'), 420));
+      introBadgeTimers.push(setTimeout(() => $('#ibadge-3')?.classList.add('show'), 720));
+
+      let p = 0;
+      introTimer = setInterval(() => {
+        p += 3.6;
+        $('#intro-bar').style.width = Math.min(100, p) + '%';
+        if (p >= 48) $('#intro-status').textContent = 'Syncing SLA watchdog & WhatsApp router…';
+        if (p >= 86) $('#intro-status').textContent = 'Launching portal…';
+        if (p >= 102) {
+          clearInterval(introTimer);
+          finishIntro();
+        }
+      }, 68);
+    }
+
+    function finishIntro() {
+      clearInterval(introTimer);
+      introBadgeTimers.forEach(clearTimeout);
+      const intro = $('#screen-intro');
+      if (!intro.classList.contains('active')) return;
+      const dest = (currentUser && authToken) ? 'app' : 'auth';
+      const destEl = $(`#screen-${dest}`);
+      destEl.classList.add('active');
+      if (dest === 'auth') {
+        destEl.classList.remove('auth-enter');
+        void destEl.offsetWidth;
+        destEl.classList.add('auth-enter');
+      }
+      intro.classList.add('intro-exit');
+      lucide.createIcons();
+      setTimeout(() => {
+        intro.classList.remove('active', 'intro-exit');
+      }, 640);
+    }
+    function replayIntro() { startIntro(); }
+
+    // ---------- 2-Card Portal & Login (Warden / Staff segmented toggle) ----------
+    function applyLoginRoleUI(role) {
+      selectedAuthRole = role;
+      isRegister = false;
+      const card = $('#login-card');
+      card.className = `glass rounded-3xl p-6 sm:p-7 space-y-5 ${role === 'student' ? 'portal-student' : 'portal-protected'}`;
+      const pill = $('#login-role-pill');
+      pill.textContent = role === 'student' ? 'STUDENT' : role === 'warden' ? 'WARDEN / ADMIN' : 'STAFF / WORKER';
+      pill.className = role === 'student'
+        ? 'rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/35'
+        : 'rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/40';
+      $('#login-heading').textContent = role === 'student' ? 'Student Sign-in' : role === 'warden' ? 'Warden Sign-in' : 'Staff / Worker Sign-in';
+      $('#auth-id-label').textContent = role === 'student' ? 'Roll no.' : role === 'warden' ? 'Warden / Admin ID' : 'Staff ID (e.g. ELEC01)';
+      $('#auth-identifier').placeholder = role === 'student' ? '2022CS001' : role === 'warden' ? 'WARDEN01' : 'ELEC01 / PLUMB01 / IT01';
+      $('#student-signup-bar').classList.toggle('hidden', role !== 'student');
+      $('#register-extra').classList.add('hidden');
+      $('#toggle-register-btn').textContent = '+ Sign up';
+      $('#seg-warden')?.classList.toggle('active', role === 'warden');
+      $('#seg-faculty')?.classList.toggle('active', role === 'faculty');
+      const btn = $('#auth-submit-btn');
+      btn.className = `w-full rounded-xl py-3.5 text-sm ${role === 'warden' ? 'btn-coral' : 'btn-emerald'}`;
+      btn.textContent = 'Sign in →';
+      renderDemoPills(role);
+      lucide.createIcons();
+    }
+
+    function openLoginCard(role) {
+      $('#portal-cards').classList.add('hidden');
+      $('#login-card-wrap').classList.remove('hidden');
+      $('#protected-switch').classList.toggle('hidden', role === 'student');
+      applyLoginRoleUI(role);
+    }
+
+    function switchProtectedRole(role) {
+      applyLoginRoleUI(role);
+    }
+
+    function backToPortals() {
+      $('#login-card-wrap').classList.add('hidden');
+      $('#portal-cards').classList.remove('hidden');
+    }
+
+    function toggleRegisterMode() {
+      isRegister = !isRegister;
+      $('#register-extra').classList.toggle('hidden', !isRegister);
+      $('#toggle-register-btn').textContent = isRegister ? '← Sign in' : '+ Sign up';
+      $('#auth-submit-btn').textContent = isRegister ? 'Create Account →' : 'Sign in →';
+    }
+
+    function renderDemoPills(role) {
+      const list = allDemos.filter((a) => a.role === role);
+      $('#demo-pills').innerHTML = list.map((a) => `
+        <button type="button" onclick="quickLogin('${a.role}','${a.identifier}','${a.mobile}')"
+          class="btn-ghost rounded-xl px-2.5 py-2 text-left text-[11px] leading-tight">
+          <div class="font-semibold text-white truncate">${esc(a.department)}</div>
+          <div class="text-slate-400 text-[9px] mt-0.5 truncate">${esc(a.label)} · ${esc(a.identifier)}</div>
+        </button>`).join('');
+    }
+
+    async function quickLogin(role, id, mob) {
+      $('#auth-identifier').value = id;
+      $('#auth-mobile').value = mob;
+      await performLogin();
+    }
+
+    async function performLogin() {
+      const btn = $('#auth-submit-btn');
+      btn.disabled = true;
+      try {
+        const identifier = $('#auth-identifier').value.trim();
+        const mobile = $('#auth-mobile').value.trim();
+        let res;
+        if (selectedAuthRole === 'student' && isRegister) {
+          res = await api('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ identifier, mobile, full_name: $('#auth-fullname').value.trim() || identifier, branch: $('#auth-branch').value, preferred_lang: currentLang }),
+          });
+        } else {
+          res = await api('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ role: selectedAuthRole, identifier, mobile, preferred_lang: currentLang }),
+          });
+        }
+        authToken = res.token;
+        localStorage.setItem('cp_token', authToken);
+        currentUser = res.user;
+        if (currentUser.preferred_lang && I18N[currentUser.preferred_lang]) {
+          currentLang = currentUser.preferred_lang;
+          localStorage.setItem('cp_lang', currentLang);
+        }
+        toast(`Welcome, ${currentUser.full_name}!`);
+        await enterApp();
+      } catch (e) {
+        toast(e.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    $('#auth-form').addEventListener('submit', (e) => { e.preventDefault(); performLogin(); });
+
+    async function logout() {
+      try { if (authToken) await api('/api/auth/logout', { method: 'POST' }); } catch (_) {}
+      authToken = ''; localStorage.removeItem('cp_token'); currentUser = null;
+      backToPortals();
+      showScreen('auth');
+    }
+
+    // ---------- App Shell & Role Tabs ----------
+    function updateHeroText() {
+      const r = currentUser.role;
+      if (r === 'student') {
+        $('#hero-title').textContent = tr('hero_student');
+        $('#hero-sub').textContent = tr('hero_student_sub');
+      } else if (r === 'warden') {
+        $('#hero-title').textContent = tr('hero_warden');
+        $('#hero-sub').textContent = tr('hero_warden_sub');
+      } else {
+        $('#hero-title').textContent = `${currentUser.department} · ${currentUser.full_name}`;
+        $('#hero-sub').textContent = tr('hero_worker_sub');
+      }
+    }
+
+    function buildTabs() {
+      const r = currentUser.role;
+      let tabs = [];
+      if (r === 'student') {
+        tabs = [
+          { id: 's-issues', icon: 'home', label: 'Hostel Issues' },
+          { id: 'mess', icon: 'utensils', label: 'Mess & Ghost Meal' },
+          { id: 's-outpass', icon: 'send', label: 'Request Outpass' },
+          { id: 'lf', icon: 'search', label: 'Lost & Found' },
+          { id: 'map', icon: 'map-pin', label: 'Campus Map' },
+        ];
+      } else if (r === 'warden') {
+        tabs = [
+          { id: 'w-overview', icon: 'layout-dashboard', label: 'Command Center' },
+          { id: 'w-pipeline', icon: 'workflow', label: 'Automation Pipeline' },
+          { id: 'w-directory', icon: 'phone', label: 'Staff WhatsApp' },
+          { id: 'mess', icon: 'utensils', label: 'Mess & Ghost Meal' },
+          { id: 'w-approvals', icon: 'check-circle-2', label: 'Approvals' },
+          { id: 'wa', icon: 'message-circle', label: 'WhatsApp Outbox' },
+          { id: 'map', icon: 'map-pin', label: 'Campus Map' },
+        ];
+      } else {
+        // Faculty / Worker — NO Approvals tab!
+        tabs = [
+          { id: 'f-queue', icon: 'wrench', label: 'My Work Queue' },
+          ...(currentUser.department.toLowerCase() === 'mess manager' ? [{ id: 'mess', icon: 'utensils', label: 'Mess & Ghost Meal' }] : []),
+          { id: 'wa', icon: 'message-circle', label: 'WhatsApp Log' },
+          { id: 'map', icon: 'map-pin', label: 'Campus Map' },
+        ];
+      }
+      $('#tab-bar').innerHTML = tabs.map((t) => `
+        <button class="tab-pill rounded-xl px-4 py-2 text-xs inline-flex items-center gap-2" data-tab="${t.id}" onclick="goTab('${t.id}')">
+          <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i><span>${t.label}</span>
+        </button>`).join('');
+      return tabs[0].id;
+    }
+
+    function goTab(id) {
+      $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${id}`));
+      $$('.tab-pill').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
+      if (id === 'map') setTimeout(() => { if (campusMap) campusMap.invalidateSize(); else initMap(); }, 80);
+      if (id === 'mess') loadMessSummary();
+      if (id === 'w-overview') setTimeout(renderDeptChart, 80);
+      lucide.createIcons();
+    }
+
+    async function enterApp() {
+      const r = currentUser.role;
+      const logo = $('#nav-logo-box'), pill = $('#nav-role-pill'), cta = $('#header-primary-cta');
+      if (r === 'student') {
+        logo.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 grid place-items-center text-[#042016] shrink-0';
+        pill.className = 'hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30';
+        pill.textContent = 'Student Portal';
+        cta.className = 'btn-coral rounded-xl px-3.5 py-2 text-xs inline-flex items-center gap-1.5';
+        cta.onclick = openReportModal;
+        cta.innerHTML = `<i data-lucide="camera" class="w-3.5 h-3.5"></i><span data-i18n="report_issue">${tr('report_issue')}</span>`;
+        $('#lf-contact').value = currentUser.mobile || '';
+      } else if (r === 'warden') {
+        logo.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-rose-500 grid place-items-center text-white shrink-0';
+        pill.className = 'hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold bg-orange-400/15 text-orange-300 border border-orange-400/30';
+        pill.textContent = 'Chief Warden';
+        cta.className = 'btn-coral rounded-xl px-3.5 py-2 text-xs inline-flex items-center gap-1.5';
+        cta.onclick = () => simulateTime(6);
+        cta.innerHTML = `<i data-lucide="fast-forward" class="w-3.5 h-3.5"></i><span>+6h Demo</span>`;
+      } else {
+        logo.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 grid place-items-center text-white shrink-0';
+        pill.className = 'hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold bg-indigo-400/15 text-indigo-200 border border-indigo-400/30';
+        pill.textContent = currentUser.department;
+        cta.className = 'hidden';
+      }
+
+      const firstTab = buildTabs();
+      applyTranslations();
+      $('#toggle-auto-open-wa').checked = localStorage.getItem('cp_auto_wa') === '1';
+      showScreen('app');
+      goTab(firstTab);
+      await refreshAll(false);
+    }
+
+    // ---------- Data & Rendering ----------
+    async function refreshAll(showToast = false) {
+      if (!authToken) return;
+      try {
+        data = await api('/api/dashboard');
+        renderAll();
+        if (currentUser.role === 'student') loadAttendance();
+        if (messData || $('.tab-panel.active')?.id === 'tab-mess') loadMessSummary();
+        if (showToast) toast('Dashboard refreshed');
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    function slaPill(t) {
+      if (t.status === 'VERIFIED' || t.status === 'RESOLVED') return `<span class="rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 px-2.5 py-0.5 text-[10px] font-semibold">${esc(t.status)}</span>`;
+      if (t.status === 'WARDEN_ESCALATED' || t.remaining_seconds <= 0) return `<span class="rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 px-2.5 py-0.5 text-[10px] font-semibold">SLA Breached</span>`;
+      const h = Math.floor(t.remaining_seconds / 3600), m = Math.floor((t.remaining_seconds % 3600) / 60);
+      const txt = `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m`;
+      if (t.status === 'CARETAKER_ALERTED' || t.sla_progress_percent >= 50) return `<span class="rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 px-2.5 py-0.5 text-[10px] font-semibold">${txt}</span>`;
+      return `<span class="rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 px-2.5 py-0.5 text-[10px] font-semibold">SLA ${txt}</span>`;
+    }
+
+    function issueCard(t, mode) {
+      const pct = t.sla_progress_percent || 0;
+      const barC = ['RESOLVED', 'VERIFIED'].includes(t.status) ? 'bg-emerald-400' : pct >= 100 ? 'bg-rose-500' : pct >= 50 ? 'bg-amber-400' : 'bg-emerald-400';
+      const depts = ['Electrician', 'Plumber', 'IT/Wi-Fi', 'Mess Manager', 'Academic/AV', 'General Maintenance'];
+
+      let actions = '';
+      if (mode === 'student' && t.status === 'RESOLVED') {
+        actions = `
+          <button onclick="verifyTicket(${t.id}, true)" class="btn-emerald rounded-lg px-3 py-1.5 text-[11px]">✓ Verify Fixed</button>
+          <button onclick="verifyTicket(${t.id}, false)" class="btn-ghost rounded-lg px-3 py-1.5 text-[11px]">↺ Reopen</button>`;
+      } else if ((mode === 'worker' || mode === 'warden') && !['RESOLVED', 'VERIFIED'].includes(t.status)) {
+        actions = `
+          ${t.status === 'OPEN' ? `<button onclick="startTicket(${t.id})" class="btn-ghost rounded-lg px-2.5 py-1.5 text-[11px]">Start</button>` : ''}
+          <button onclick="openProofModal(${t.id})" class="btn-emerald rounded-lg px-3 py-1.5 text-[11px]">Resolve</button>
+          <button onclick="forceEscalate(${t.id})" class="btn-ghost rounded-lg px-2.5 py-1.5 text-[11px] text-rose-200">Escalate</button>
+          <select onchange="if(this.value) reassignTicket(${t.id}, this.value)" class="field rounded-lg px-2 py-1 text-[10px] ml-auto">
+            <option value="">Reassign…</option>
+            ${depts.map((d) => `<option value="${d}" ${d === t.assigned_department ? 'disabled' : ''}>${d}</option>`).join('')}
+          </select>`;
+      } else if (mode === 'warden') {
+        actions = `<a href="/api/tickets/${t.id}/escalation.pdf" target="_blank" class="btn-ghost rounded-lg px-2.5 py-1.5 text-[10px]">Escalation PDF</a>`;
+      }
+
+      return `
+        <article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="font-display font-bold text-sm sm:text-base text-white truncate">${esc(t.category)} · ${esc(t.location)}</h3>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                CP-${t.id} · Floor ${esc(t.floor)} · <span class="text-indigo-300 font-medium">${esc(t.assigned_department)}</span> (${esc(t.assigned_to_name)})
+              </div>
+            </div>
+            <div class="shrink-0">${slaPill(t)}</div>
+          </div>
+
+          ${t.photo_path ? `
+            <a href="${esc(t.photo_path)}" target="_blank" class="block rounded-xl overflow-hidden border border-white/10 bg-black/30 max-h-44">
+              <img src="${esc(t.photo_path)}" alt="Issue photo" class="w-full h-44 object-cover hover:scale-[1.02] transition">
+            </a>` : `
+            <div class="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] text-slate-400 inline-flex items-center gap-1.5">
+              <i data-lucide="image" class="w-3.5 h-3.5"></i> Legacy report
+            </div>`}
+
+          <p class="text-xs text-slate-200 leading-relaxed">${esc(t.description)}</p>
+
+          <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden"><div class="h-full ${barC}" style="width:${pct}%"></div></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+            <span>${t.report_count} report${t.report_count > 1 ? 's' : ''} · ${esc(t.urgency)} · ${esc(t.spare_part)}</span>
+            ${t.whatsapp_dispatched ? '<span class="text-[#25d366] font-semibold">WA sent ✓</span>' : ''}
+          </div>
+          ${t.proof_note ? `<div class="rounded-lg bg-emerald-400/10 border border-emerald-400/20 px-3 py-1.5 text-[11px] text-emerald-200">Proof: ${esc(t.proof_note)}</div>` : ''}
+          ${actions ? `<div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">${actions}</div>` : ''}
+        </article>`;
+    }
+
+    function waBubble(w) {
+      const ts = new Date(w.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const tone = w.status === 'SENT_LIVE' ? 'bg-emerald-300/20 text-emerald-200' : 'bg-amber-300/20 text-amber-200';
+      return `
+        <div class="wa-bubble p-3 text-xs text-slate-100 space-y-2 max-w-[96%] ml-auto">
+          <div class="flex items-center justify-between gap-2 text-[10px] border-b border-white/10 pb-1.5">
+            <div class="truncate"><b class="text-emerald-200">${esc(w.recipient_name)}</b> <span class="text-white/60">· ${esc(w.department)}</span></div>
+            <span class="rounded px-1.5 py-0.5 text-[9px] font-bold shrink-0 ${tone}">${esc(w.lang?.toUpperCase() || 'EN')} · ${esc(w.status)}</span>
+          </div>
+          <div id="wamsg-${w.id}" class="leading-relaxed text-[11.5px] break-words">${fmtWa(w.message)}</div>
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+            <span class="text-[9px] text-white/60">${esc(w.event_type.replaceAll('_', ' '))} · ${ts} <span class="text-[#53bdeb]">✓✓</span></span>
+            <div class="flex items-center gap-1">
+              ${w.wa_link_hi ? `<a href="${esc(w.wa_link_hi)}" target="_blank" class="rounded-lg bg-orange-400 text-[#1f1000] font-bold px-2 py-1 text-[10px]">हिन्दी WA ↗</a>` : ''}
+              ${w.wa_link ? `<a href="${esc(w.wa_link)}" target="_blank" class="btn-wa rounded-lg px-2 py-1 text-[10px]">Open WA ↗</a>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderAll() {
+      const st = data.stats || {};
+      $('#wa-badge').textContent = (data.whatsapp_logs || []).length;
+      const off = data.clock_offset_hours || 0;
+      $('#clock-pill').classList.toggle('hidden', off === 0);
+      $('#clock-pill').classList.toggle('inline-flex', off !== 0);
+      $('#clock-offset-text').textContent = `+${off}h`;
+
+      // Hero KPI boxes (matching screenshot 3!)
+      const r = currentUser.role;
+      if (r === 'student') {
+        const credit = data.current_student ? Number(data.current_student.mess_credits || 0).toFixed(0) : '0';
+        $('#hero-kpis').innerHTML = `
+          <div class="rounded-2xl bg-emerald-400/12 border border-emerald-400/30 px-4 py-3 min-w-[130px] text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Surplus Available</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">${st.surplus_kg ?? 0} kg</div>
+          </div>
+          <div class="rounded-2xl bg-indigo-400/12 border border-indigo-400/30 px-4 py-3 min-w-[115px] text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Mess Wallet</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">₹${credit}</div>
+          </div>
+          <div class="rounded-2xl bg-white/[0.05] border border-white/15 px-4 py-3 min-w-[100px] text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Lost & Found</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">${st.lost_found_count ?? 0}</div>
+          </div>`;
+      } else if (r === 'warden') {
+        $('#hero-kpis').innerHTML = `
+          <div class="rounded-2xl bg-rose-500/15 border border-rose-400/35 px-4 py-3 min-w-[115px] text-center">
+            <div class="text-[10px] font-bold uppercase text-rose-300">Escalated</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">${st.escalated_incidents ?? 0}</div>
+          </div>
+          <div class="rounded-2xl bg-indigo-400/12 border border-indigo-400/30 px-4 py-3 min-w-[105px] text-center">
+            <div class="text-[10px] font-bold uppercase text-indigo-300">Open</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">${st.open_incidents ?? 0}</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-400/12 border border-emerald-400/30 px-4 py-3 min-w-[115px] text-center">
+            <div class="text-[10px] font-bold uppercase text-emerald-300">WA Sent</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">${st.whatsapp_dispatches ?? 0}</div>
+          </div>
+          <div class="rounded-2xl bg-white/[0.05] border border-white/15 px-4 py-3 min-w-[115px] text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-300">Auto Runs</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">${st.automation_steps ?? 0}</div>
+          </div>`;
+      } else {
+        const myOpen = (data.my_tickets || []).filter((t) => !['RESOLVED', 'VERIFIED'].includes(t.status)).length;
+        $('#hero-kpis').innerHTML = `
+          <div class="rounded-2xl bg-indigo-400/15 border border-indigo-400/35 px-4 py-3 min-w-[125px] text-center">
+            <div class="text-[10px] font-bold uppercase text-indigo-200">Assigned Open</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">${myOpen}</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-400/12 border border-emerald-400/30 px-4 py-3 min-w-[125px] text-center">
+            <div class="text-[10px] font-bold uppercase text-emerald-300">Total Assigned</div>
+            <div class="font-display text-2xl font-extrabold text-white mt-0.5">${(data.my_tickets || []).length}</div>
+          </div>`;
+      }
+
+      // WhatsApp lists
+      const waHtml = (data.whatsapp_logs || []).map(waBubble).join('') || '<div class="text-center text-xs text-slate-400 py-10">No WhatsApp messages yet.</div>';
+      $('#wa-drawer-list').innerHTML = waHtml;
+      $('#wa-full-list').innerHTML = waHtml;
+
+      // Student issues & approvals
+      if (r === 'student') {
+        const list = studentFilter === 'mine' ? (data.my_tickets || []) : (data.tickets || []);
+        $('#s-issues-grid').innerHTML = list.map((t) => issueCard(t, 'student')).join('') || '<div class="glass rounded-2xl p-8 text-center text-xs text-slate-400 md:col-span-2">No incidents reported yet. Click <b>Report Issue</b> above with a photo!</div>';
+        const myApp = (data.approvals || []).filter((a) => a.roll_number.toUpperCase() === currentUser.identifier.toUpperCase());
+        $('#s-approvals-list').innerHTML = myApp.map((a) => `
+          <div class="rounded-xl bg-white/[0.04] px-3 py-2 flex items-center justify-between text-xs">
+            <div><b>${esc(a.request_type)}</b><div class="text-[10px] text-amber-200">${esc(a.status)}</div></div>
+            ${a.status === 'APPROVED' && a.document_path ? `<a href="/generated/${encodeURIComponent(a.document_path)}" target="_blank" class="btn-emerald rounded-lg px-2.5 py-1 text-[10px]">PDF + QR</a>` : ''}
+          </div>`).join('') || '<div class="text-xs text-slate-400">No document requests yet.</div>';
+      }
+
+      // Lost & Found (with partner details, filter pills, 1-click WhatsApp & Unmatch)
+      const lfAll = data.lost_found || [];
+      const lfById = Object.fromEntries(lfAll.map((x) => [x.id, x]));
+      const lfFiltered = lfAll.filter((l) => {
+        if (lfFilter === 'lost') return l.post_type === 'lost';
+        if (lfFilter === 'found') return l.post_type === 'found';
+        if (lfFilter === 'matched') return !!l.matched_post_id;
+        return true;
+      });
+      const waDigits = (raw) => {
+        const d = String(raw || '').replace(/\D+/g, '');
+        if (d.length === 10) return '91' + d;
+        return d.length >= 11 ? d : '';
+      };
+      $('#lf-grid').innerHTML = lfFiltered.map((l) => {
+        const partner = l.matched_post_id ? lfById[l.matched_post_id] : null;
+        const pWa = partner ? waDigits(partner.contact) : '';
+        const waHref = pWa ? `https://wa.me/${pWa}?text=${encodeURIComponent(`Hi! My CampusPulse Lost & Found post #${l.id} (${l.category}) matched your post #${partner.id} (${partner.category}).`)}` : '';
+        return `
+        <div class="glass-card ${l.matched_post_id ? 'top-bar-emerald' : ''} rounded-xl p-3 space-y-2 text-xs">
+          ${l.photo_path ? `<a href="${esc(l.photo_path)}" target="_blank"><img src="${esc(l.photo_path)}" class="w-full h-32 object-cover rounded-lg border border-white/10"></a>` : ''}
+          <div class="flex items-center justify-between gap-2 text-[10px]">
+            <span class="font-bold uppercase ${l.post_type === 'lost' ? 'text-amber-300' : 'text-emerald-300'}">#${l.id} ${esc(l.post_type)} · ${esc(l.category)}</span>
+            <span class="text-slate-400 truncate">${esc(l.location)}</span>
+          </div>
+          <p class="text-slate-100">${esc(l.description)}</p>
+          <div class="text-[10px] text-slate-400">Contact: <span class="text-slate-200">${esc(l.contact)}</span></div>
+          ${l.matched_post_id ? `
+            <div class="rounded-lg bg-emerald-400/12 border border-emerald-400/30 p-2 text-[10px] space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-emerald-300">✓ MATCHED WITH #${l.matched_post_id}</span>
+                <button type="button" onclick="unmatchLostFound(${l.id})" class="text-slate-400 hover:text-rose-300 underline">Unmatch</button>
+              </div>
+              ${partner ? `<div class="text-slate-200">${esc(partner.post_type.toUpperCase())}: ${esc(partner.category)} — ${esc(partner.location)}<br>Call/WA: <b>${esc(partner.contact)}</b></div>` : ''}
+              ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener" class="btn-wa rounded-md px-2 py-1 inline-flex items-center gap-1 text-[10px]">WhatsApp Partner ↗</a>` : ''}
+            </div>` : '<div class="text-[10px] text-slate-500">Waiting for opposing match…</div>'}
+        </div>`;
+      }).join('') || '<div class="text-xs text-slate-400 sm:col-span-2 py-6 text-center">No matching Lost & Found posts in this view.</div>';
+
+      // Worker queue
+      if (r === 'faculty') {
+        $('#f-dept-label').textContent = currentUser.department;
+        const showAll = $('#f-show-all')?.checked;
+        const list = showAll ? (data.tickets || []) : (data.my_tickets || []);
+        $('#f-queue-grid').innerHTML = list.map((t) => issueCard(t, 'worker')).join('') || `<div class="glass rounded-2xl p-8 text-center text-xs text-slate-400 md:col-span-2">No tasks assigned to <b>${esc(currentUser.department)}</b> right now.</div>`;
+      }
+
+      // Warden views
+      if (r === 'warden') {
+        $('#w-alerts-list').innerHTML = (data.alerts || []).map((a) => `
+          <div class="rounded-xl bg-rose-500/10 border border-rose-400/25 p-3 flex justify-between items-start gap-2 text-xs">
+            <div><span class="text-[10px] font-bold text-rose-300">${esc(a.priority)} · ${esc(a.alert_type)}</span><div class="mt-0.5">${esc(a.message)}</div></div>
+            <button onclick="ackAlert(${a.id})" class="btn-ghost rounded-lg px-2 py-1 text-[10px] shrink-0">Ack</button>
+          </div>`).join('') || '<div class="text-xs text-slate-400">No active alerts.</div>';
+
+        const fs = $('#wf-status').value, fd = $('#wf-dept').value;
+        const filtered = (data.tickets || []).filter((t) => (fs === 'ALL' || t.status === fs) && (fd === 'ALL' || t.assigned_department === fd));
+        $('#w-tickets-grid').innerHTML = filtered.map((t) => issueCard(t, 'warden')).join('') || '<div class="text-xs text-slate-400">No matching tickets.</div>';
+
+        $('#w-runs-list').innerHTML = (data.automation_runs || []).map((run) => {
+          const c = run.status === 'ESCALATED' ? 'text-rose-300' : run.status === 'WARNING' ? 'text-amber-200' : 'text-emerald-300';
+          return `<div class="rounded-xl bg-white/[0.03] border border-white/10 px-3.5 py-2.5 flex justify-between gap-2 text-xs">
+            <div><span class="font-bold text-[10px] ${c}">[${esc(run.pipeline)}]</span> <b class="ml-1">${esc(run.step)}</b><div class="text-slate-400 text-[11px] mt-0.5">${esc(run.summary)}</div></div>
+            <span class="text-[10px] text-slate-400 shrink-0">${Number(run.duration_ms || 0).toFixed(1)}ms</span>
+          </div>`;
+        }).join('') || '<div class="text-xs text-slate-400">No runs yet.</div>';
+
+        // Settings
+        if (data.settings) {
+          const wl = data.settings.whatsapp_lang || 'en';
+          $('#set-wa-lang').value = wl;
+          $('#set-hostelers').value = data.settings.registered_hostelers || 240;
+          $('#set-hotspot').value = data.settings.hotspot_threshold || 3;
+          $('#set-webhook').value = data.settings.webhook_url || '';
+          ['en', 'hi', 'both'].forEach((k) => $(`#gwa-${k}`)?.classList.toggle('active', k === wl));
+        }
+
+        // Staff directory
+        $('#staff-dir-grid').innerHTML = (data.staff_contacts || []).map((c) => `
+          <div class="glass-card ${c.is_escalation ? 'top-bar-coral' : 'top-bar-indigo'} rounded-2xl p-4 space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+              <div><div class="font-display font-bold text-sm text-white">${esc(c.department)}</div><div class="text-[10px] text-slate-400">${esc(c.role_label)}</div></div>
+              <select id="sc-lang-${c.id}" class="field rounded-lg px-2 py-1 text-[10px]">
+                <option value="auto" ${c.preferred_lang === 'auto' ? 'selected' : ''}>WA: Auto</option>
+                <option value="en" ${c.preferred_lang === 'en' ? 'selected' : ''}>WA: EN</option>
+                <option value="hi" ${c.preferred_lang === 'hi' ? 'selected' : ''}>WA: हिन्दी</option>
+                <option value="both" ${c.preferred_lang === 'both' ? 'selected' : ''}>WA: Both</option>
+              </select>
+            </div>
+            <input id="sc-name-${c.id}" class="field w-full rounded-lg px-2.5 py-1.5 text-xs" value="${esc(c.name)}">
+            <input id="sc-phone-${c.id}" class="field w-full rounded-lg px-2.5 py-1.5 text-xs" value="${esc(c.phone)}">
+            <input id="sc-key-${c.id}" class="field w-full rounded-lg px-2.5 py-1.5 text-[11px]" value="${esc(c.callmebot_apikey || '')}" placeholder="Optional CallMeBot API key">
+            <div class="flex gap-1.5 pt-1">
+              <button onclick="saveStaff(${c.id})" class="btn-emerald rounded-lg px-3 py-1.5 text-[11px] flex-1">Save</button>
+              <button onclick="testStaffWa(${c.id},'${esc(c.department)}','en')" class="btn-wa rounded-lg px-2.5 py-1.5 text-[11px]">Test EN</button>
+              <button onclick="testStaffWa(${c.id},'${esc(c.department)}','hi')" class="rounded-lg bg-orange-400 text-[#1f1000] font-bold px-2.5 py-1.5 text-[11px]">हिन्दी</button>
+            </div>
+          </div>`).join('');
+
+        // Direct Warden approvals & outpasses
+        $('#w-approvals-list').innerHTML = (data.approvals || []).map((a) => `
+          <div class="py-3 flex items-center justify-between gap-2 text-xs">
+            <div><b>${esc(a.request_type)}</b> <span class="text-slate-400">· ${esc(a.student_name)} (${esc(a.roll_number)})</span><div class="text-[10px] text-amber-200">${esc(a.status)}</div></div>
+            <div class="flex gap-1.5">
+              ${a.status === 'APPROVED' && a.document_path ? `<a href="/generated/${encodeURIComponent(a.document_path)}" target="_blank" class="btn-ghost rounded-lg px-2.5 py-1 text-[10px]">PDF</a>`
+                : a.status !== 'REJECTED' ? `<button onclick="approveReq(${a.id})" class="btn-emerald rounded-lg px-2.5 py-1 text-[10px]">Approve</button><button onclick="rejectReq(${a.id})" class="btn-ghost rounded-lg px-2 py-1 text-[10px] text-rose-200">Reject</button>` : ''}
+            </div>
+          </div>`).join('') || '<div class="text-xs text-slate-400 py-3">No approvals yet.</div>';
+
+        $('#w-outpasses-list').innerHTML = (data.outpasses || []).map((o) => `
+          <div class="py-3 flex items-center justify-between gap-2 text-xs">
+            <div><b>${esc(o.student_name)}</b> <span class="text-slate-400">(${esc(o.roll_number)})</span><div class="text-[10px] text-slate-400">${esc(o.start_date)} → ${esc(o.end_date)} · ${o.skipped_meals} meals skipped</div><div class="text-[10px] text-amber-200">${esc(o.status)}</div></div>
+            <div class="flex gap-1.5">
+              ${!['APPROVED', 'REJECTED', 'OVERDUE'].includes(o.status) ? `<button onclick="approveOp(${o.id})" class="btn-emerald rounded-lg px-2.5 py-1 text-[10px]">Approve</button><button onclick="rejectOp(${o.id})" class="btn-ghost rounded-lg px-2 py-1 text-[10px] text-rose-200">Reject</button>` : ''}
+            </div>
+          </div>`).join('') || '<div class="text-xs text-slate-400 py-3">No outpasses yet.</div>';
+
+        renderDeptChart();
+      }
+
+      if (campusMap) drawMap();
+      lucide.createIcons();
+    }
+
+    // ---------- Mess Food Wastage & Ghost Meal ----------
+    async function loadMessSummary() {
+      try {
+        messData = await api('/api/mess/summary');
+        const st = messData.stats;
+        $('#m-stat-surplus').textContent = `${st.total_surplus_kg} kg`;
+        $('#m-stat-prevented').textContent = st.lifetime_prevented;
+        $('#m-stat-saved-kg').textContent = `${st.lifetime_saved_kg} kg`;
+        $('#m-stat-ghost').textContent = st.lifetime_ghost_detected;
+        $('#m-weather-badge').textContent = `Weather adj: ${messData.weather_adj_pct > 0 ? '+' : ''}${messData.weather_adj_pct}% · ${messData.registered_hostelers} registered`;
+
+        const canManage = currentUser.role === 'warden' || (currentUser.role === 'faculty' && currentUser.department.toLowerCase() === 'mess manager');
+        $('#m-post-surplus-card').classList.toggle('hidden', !canManage);
+        $('#m-audit-card').classList.toggle('hidden', !canManage);
+
+        $('#m-meals-grid').innerHTML = messData.meals.map((m) => `
+          <div class="glass-card ${m.i_opted_out ? 'top-bar-emerald' : 'top-bar-indigo'} rounded-2xl p-4 space-y-2.5">
+            <div class="flex justify-between items-center">
+              <span class="font-display font-bold text-sm text-white">${esc(m.meal_type)}</span>
+              <span class="rounded-full bg-indigo-500/20 text-indigo-200 px-2 py-0.5 text-[10px] font-bold">Cook ${m.recommended_plates}</span>
+            </div>
+            <div class="text-[11px] text-slate-300 space-y-0.5">
+              <div>Registered: <b>${m.registered}</b></div>
+              <div>Skipped (Outpass + Opt-out): <b class="text-emerald-300">${m.ghost_meals_prevented}</b></div>
+              <div>Saved: <b class="text-emerald-300">${m.food_saved_kg} kg</b> (₹${m.money_saved_inr})</div>
+            </div>
+            ${currentUser.role === 'student' ? `
+              <button onclick="toggleMealSkip('${m.meal_type}')" class="${m.i_opted_out ? 'btn-ghost text-emerald-300 border-emerald-400/40' : 'btn-emerald'} w-full rounded-xl py-2 text-[11px] font-semibold">
+                ${m.i_opted_out ? '✓ Skipped (+₹35) · Undo' : 'Skip Meal (+₹35 rebate)'}
+              </button>` : ''}
+          </div>`).join('');
+
+        $('#m-surplus-list').innerHTML = (messData.surplus_food || []).map((s) => `
+          <div class="glass-card rounded-xl p-4 space-y-2 text-xs ${s.status !== 'AVAILABLE' ? 'opacity-50' : ''}">
+            <div class="flex justify-between items-start gap-2">
+              <b class="text-white text-sm">${esc(s.item_name)}</b>
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${s.status === 'AVAILABLE' ? 'bg-emerald-400/15 text-emerald-300' : 'bg-slate-600/30 text-slate-400'}">${esc(s.remaining_kg)} kg</span>
+            </div>
+            <div class="text-[11px] text-slate-300">${s.plates_left}/${s.plates_total} plates left · ${esc(s.location)}</div>
+            <div class="text-[10px] text-amber-200">Safe until: ${esc(s.safe_until)}</div>
+            ${s.status === 'AVAILABLE' && currentUser.role === 'student' ? `<button onclick="claimSurplus(${s.id})" class="btn-emerald w-full rounded-lg py-1.5 text-[11px]">Claim 1 Plate</button>` : ''}
+            ${s.status === 'AVAILABLE' && canManage ? `<button onclick="broadcastSurplus(${s.id})" class="btn-wa w-full rounded-lg py-1.5 text-[11px]">Blast WhatsApp Rescue</button>` : ''}
+          </div>`).join('') || '<div class="text-xs text-slate-400">No surplus trays posted.</div>';
+
+        renderMessChart(messData.audits || []);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function toggleMealSkip(mealType) {
+      try {
+        const r = await api('/api/mess/opt-out', { method: 'POST', body: JSON.stringify({ meal_type: mealType }) });
+        toast(r.opted_out ? `${mealType} skipped! Prevented 1 ghost meal & credited ₹35.` : `${mealType} skip undone.`);
+        await loadMessSummary();
+        await refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function claimSurplus(id) {
+      try {
+        await api(`/api/mess/surplus/${id}/claim`, { method: 'POST', body: JSON.stringify({ plates: 1 }) });
+        toast('1 surplus plate claimed! Collect at Central Mess.');
+        await loadMessSummary();
+        await refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function postSurplus() {
+      try {
+        const res = await api('/api/mess/surplus', {
+          method: 'POST',
+          body: JSON.stringify({
+            item_name: $('#sf-item').value.trim(),
+            quantity_kg: Number($('#sf-kg').value),
+            plates_total: Number($('#sf-plates').value),
+            meal_type: $('#sf-meal').value,
+            safe_until: $('#sf-safe').value.trim(),
+            location: $('#sf-loc').value.trim(),
+            broadcast: true,
+          }),
+        });
+        $('#sf-item').value = ''; $('#sf-kg').value = ''; $('#sf-plates').value = '';
+        toast('Surplus food posted & WhatsApp alert queued!');
+        maybeAutoOpenWa(res.whatsapp_dispatch);
+        await loadMessSummary();
+        await refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function broadcastSurplus(id) {
+      try {
+        const r = await api(`/api/mess/surplus/${id}/broadcast`, { method: 'POST' });
+        toast('WhatsApp rescue alert queued!');
+        maybeAutoOpenWa(r.whatsapp_dispatch);
+        openWaDrawer();
+        refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function submitMessAudit() {
+      try {
+        const r = await api('/api/mess/audit', {
+          method: 'POST',
+          body: JSON.stringify({
+            meal_type: $('#au-meal').value,
+            cooked_plates: Number($('#au-cooked').value),
+            served_plates: Number($('#au-served').value),
+            notes: $('#au-notes').value.trim(),
+          }),
+        });
+        toast(`Audit logged: ${r.audit.ghost_meals} ghost meals (${r.audit.waste_kg} kg waste).`, r.audit.ghost_meals >= 15 ? 'warn' : 'ok');
+        maybeAutoOpenWa(r.whatsapp_dispatch);
+        await loadMessSummary();
+        await refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    // ---------- Charts ----------
+    function renderDeptChart() {
+      if (!window.Chart || currentUser?.role !== 'warden') return;
+      const ctx = $('#chart-dept');
+      if (!ctx) return;
+      const d = data.stats?.dept_breakdown || {};
+      const labels = Object.keys(d).length ? Object.keys(d) : ['No issues'];
+      const vals = Object.keys(d).length ? Object.values(d) : [1];
+      if (deptChart) deptChart.destroy();
+      deptChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: vals, backgroundColor: ['#34d399', '#818cf8', '#38bdf8', '#fbbf24', '#ff6b4a', '#a78bfa'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } } } },
+      });
+    }
+
+    function renderMessChart(audits) {
+      if (!window.Chart) return;
+      const ctx = $('#chart-mess');
+      if (!ctx) return;
+      const rev = [...audits].slice(0, 6).reverse();
+      if (messChart) messChart.destroy();
+      messChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: rev.map((a) => `${a.meal_type.slice(0, 3)} ${a.meal_date.slice(5)}`),
+          datasets: [
+            { label: 'Saved (kg)', data: rev.map((a) => a.saved_kg), backgroundColor: '#34d399', borderRadius: 5 },
+            { label: 'Wasted (kg)', data: rev.map((a) => a.waste_kg), backgroundColor: '#f43f5e', borderRadius: 5 },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10 } } } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } } } },
+      });
+    }
+
+    // ---------- Report Ticket (Mandatory Photo + Live Preview) ----------
+    function previewFile(input, imgId, labelId) {
+      const f = input.files && input.files[0];
+      const img = $(`#${imgId}`), lbl = $(`#${labelId}`);
+      if (!f) { img.classList.add('hidden'); return; }
+      img.src = URL.createObjectURL(f);
+      img.classList.remove('hidden');
+      lbl.textContent = `✓ ${f.name} (${(f.size / 1024).toFixed(0)} KB)`;
+    }
+
+    function openReportModal() {
+      $('#report-modal').classList.remove('hidden');
+      $('#report-modal').classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function fillIssue(desc, loc, floor) {
+      $('#issue-desc').value = desc;
+      $('#issue-loc').value = loc;
+      $('#issue-floor').value = floor;
+      schedulePreview();
+    }
+
+    function schedulePreview() {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(async () => {
+        const description = $('#issue-desc').value.trim();
+        const location = $('#issue-loc').value.trim();
+        if (description.length < 3) { $('#route-preview-text').textContent = 'Type issue to auto-detect worker…'; return; }
+        try {
+          const p = await api('/api/tickets/preview', { method: 'POST', body: JSON.stringify({ description, location }) });
+          $('#route-preview-text').innerHTML = `Auto-route: <b class="text-emerald-300">${esc(p.department)}</b> (${esc(p.assigned_to_name)}) · ${esc(p.urgency)} · ${p.confidence}%`;
+        } catch (_) {}
+      }, 280);
+    }
+
+    $('#ticket-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const photo = $('#issue-photo').files[0];
+      if (!photo) {
+        toast('Photo proof is mandatory! Please attach or capture a photo first.', 'error');
+        return;
+      }
+      const btn = $('#ticket-submit-btn');
+      btn.disabled = true;
+      try {
+        const fd = new FormData();
+        fd.append('description', $('#issue-desc').value.trim());
+        fd.append('location', $('#issue-loc').value.trim());
+        fd.append('floor', $('#issue-floor').value.trim() || 'Ground');
+        const ov = $('#issue-dept-override').value;
+        if (ov) fd.append('department_override', ov);
+        fd.append('photo', photo);
+        const res = await api('/api/tickets/photo', { method: 'POST', body: fd });
+        closeModal('report-modal');
+        $('#ticket-form').reset();
+        $('#issue-preview').classList.add('hidden');
+        $('#issue-photo-label').textContent = 'Attach / Capture Photo Proof (Mandatory) *';
+        if (res.pipeline_steps) showPipelineBanner(res.pipeline_steps, res.ticket);
+        maybeAutoOpenWa(res.whatsapp_dispatch);
+        toast(res.duplicate ? 'Duplicate clustered with existing ticket!' : `Routed to ${res.ticket.assigned_department} & WhatsApp dispatched!`);
+        await refreshAll(false);
+      } catch (err) {
+        toast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function showPipelineBanner(steps, ticket) {
+      const box = $('#student-last-pipeline');
+      if (!box) return;
+      box.classList.remove('hidden');
+      $('#pipe-banner-title').textContent = `CP-${ticket.id} → ${ticket.assigned_department} (${ticket.assigned_to_name})`;
+      $('#student-pipeline-nodes').innerHTML = steps.map((s) => `
+        <div class="pipe-node ${s.status === 'MERGED' ? 'lit-merge' : s.status === 'WARNING' ? 'lit-warn' : 'lit-ok'} rounded-xl p-3 text-xs">
+          <div class="font-bold text-white text-[11px]">${esc(s.step)}</div>
+          <div class="text-slate-300 text-[10px] mt-1 leading-snug">${esc(s.summary)}</div>
+        </div>`).join('');
+      lucide.createIcons();
+    }
+
+    $('#voice-btn').addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast('Voice input not supported in this browser', 'error'); return; }
+      const r = new SR();
+      r.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
+      r.onresult = (e) => { $('#issue-desc').value = e.results[0][0].transcript; schedulePreview(); toast('Voice captured'); };
+      r.onerror = () => toast('Could not capture voice', 'error');
+      r.start();
+    });
+
+    // ---------- Other Actions ----------
+    function setStudentIssueFilter(f) {
+      studentFilter = f;
+      $('#sf-all').classList.toggle('text-white', f === 'all');
+      $('#sf-mine').classList.toggle('text-white', f === 'mine');
+      renderAll();
+    }
+
+    function setLfFilter(f) {
+      lfFilter = f;
+      ['all', 'lost', 'found', 'matched'].forEach((k) => {
+        const btn = $(`#lff-${k}`);
+        if (btn) btn.classList.toggle('text-white', k === f);
+      });
+      renderAll();
+    }
+
+    async function postLostFound() {
+      const category = $('#lf-category').value.trim();
+      const description = $('#lf-desc').value.trim();
+      const location = $('#lf-loc').value.trim();
+      const contact = $('#lf-contact').value.trim();
+      const photo = $('#lf-photo').files[0];
+      if (!category || !description || !location || !contact) {
+        toast('Please fill category, description, location, and mobile number.', 'error');
+        return;
+      }
+      if (!photo) {
+        toast('Photo is compulsory for Lost & Found complaints!', 'error');
+        return;
+      }
+      const btn = $('#lf-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Posting & matching…';
+      const fd = new FormData();
+      fd.append('post_type', $('#lf-type').value);
+      fd.append('category', category);
+      fd.append('description', description);
+      fd.append('location', location);
+      fd.append('contact', contact);
+      fd.append('photo', photo);
+      try {
+        const r = await api('/api/lost-found', { method: 'POST', body: fd });
+        $('#lf-category').value = ''; $('#lf-desc').value = ''; $('#lf-loc').value = ''; $('#lf-photo').value = '';
+        $('#lf-preview').classList.add('hidden');
+        $('#lf-photo-label').textContent = 'Upload / Capture Item Photo (Compulsory) *';
+
+        const box = $('#lf-match-result');
+        if (r.match) {
+          const digits = String(r.match.contact || '').replace(/\D+/g, '');
+          const waNum = digits.length === 10 ? '91' + digits : digits;
+          const waHref = waNum.length >= 11 ? `https://wa.me/${waNum}?text=${encodeURIComponent(`Hi! My post #${r.post.id} (${r.post.category}) matched your post #${r.match.id} on CampusPulse OS.`)}` : '';
+          box.className = 'rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-3 text-xs space-y-2';
+          box.innerHTML = `
+            <div class="font-bold text-emerald-300">✓ Match Found with #${r.match.id} (score ${r.match_score})</div>
+            <div class="text-slate-200">${esc(r.match.post_type.toUpperCase())}: <b>${esc(r.match.category)}</b> — ${esc(r.match.description)}<br>Location: ${esc(r.match.location)} · Contact: <b>${esc(r.match.contact)}</b></div>
+            ${r.match_reasons?.length ? `<div class="text-[10px] text-emerald-200/80">Matched on: ${esc(r.match_reasons.join(', '))}</div>` : ''}
+            ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener" class="btn-wa rounded-lg px-3 py-1.5 inline-flex items-center gap-1 text-[11px]">Message on WhatsApp ↗</a>` : ''}`;
+          toast(`Matched with #${r.match.id}! Both sides notified.`);
+          if (r.whatsapp_dispatches?.length) maybeAutoOpenWa(r.whatsapp_dispatches[0]);
+        } else {
+          box.className = 'rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs text-slate-300';
+          box.innerHTML = `Posted as <b>#${r.post.id}</b>. No opposing match yet — we'll auto-match & alert on WhatsApp when a related item arrives.`;
+          toast('Lost & Found post added!');
+        }
+        await refreshAll(false);
+      } catch (e) {
+        toast(e.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Post & Auto-Match';
+      }
+    }
+
+    async function rematchLostFound() {
+      try {
+        const r = await api('/api/lost-found/rematch', { method: 'POST' });
+        toast(r.matched_pairs_count ? `Found & linked ${r.matched_pairs_count} matching pair(s)!` : 'No new unmatched pairs found right now.');
+        await refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function unmatchLostFound(id) {
+      try {
+        await api(`/api/lost-found/${id}/unmatch`, { method: 'POST' });
+        toast(`Post #${id} unmatched`);
+        await refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function loadAttendance() {
+      try {
+        const a = await api(`/api/attendance/${encodeURIComponent(currentUser.identifier)}`);
+        $('#attendance-box').innerHTML = `<div class="flex justify-between"><b class="text-white text-sm">${a.percentage}%</b><span class="${a.meets_75_percent ? 'text-emerald-300' : 'text-amber-300'} font-semibold">${a.meets_75_percent ? 'Safe (≥75%)' : 'Below 75%'}</span></div><div class="text-slate-400 mt-1">${a.present}/${a.total} classes · ${a.classes_needed_for_75_percent === 0 ? 'On track.' : `Attend ${a.classes_needed_for_75_percent} more consecutively.`}</div>`;
+      } catch (_) {}
+    }
+
+    async function createOutpass() {
+      try {
+        const r = await api('/api/outpasses', { method: 'POST', body: JSON.stringify({ roll_number: currentUser.identifier, start_date: $('#op-start').value, end_date: $('#op-end').value, reason: $('#op-reason').value.trim() || 'Travel' }) });
+        toast(`Outpass sent to Warden · ${r.skipped_meals} meals skipped · ₹${r.mess_rebate_credited} credited!`);
+        refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function createApproval() {
+      try {
+        await api('/api/approvals', { method: 'POST', body: JSON.stringify({ student_name: currentUser.full_name, roll_number: currentUser.identifier, request_type: $('#ap-type').value, details: $('#ap-details').value.trim() || 'Campus request' }) });
+        toast('Sent directly to Warden for approval');
+        refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function approveReq(id) { try { await api(`/api/approvals/${id}/advance`, { method: 'POST' }); toast('Approved + QR PDF generated'); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    async function rejectReq(id) { try { await api(`/api/approvals/${id}/reject`, { method: 'POST' }); toast('Rejected'); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    async function approveOp(id) { try { await api(`/api/outpasses/${id}/advance`, { method: 'POST' }); toast('Outpass approved'); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    async function rejectOp(id) { try { await api(`/api/outpasses/${id}/reject`, { method: 'POST' }); toast('Outpass rejected'); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+
+    async function startTicket(id) { try { await api(`/api/tickets/${id}/start`, { method: 'POST' }); toast(`CP-${id} IN PROGRESS`); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    function openProofModal(id) { activeProofId = id; $('#proof-label').textContent = `CP-${id}`; $('#proof-note').value = ''; $('#proof-modal').classList.remove('hidden'); $('#proof-modal').classList.add('flex'); }
+    async function submitProof() {
+      try {
+        const r = await api(`/api/tickets/${activeProofId}/resolve`, { method: 'POST', body: JSON.stringify({ proof_note: $('#proof-note').value.trim() }) });
+        closeModal('proof-modal');
+        toast('Resolved · Student notified on WhatsApp');
+        maybeAutoOpenWa(r.whatsapp_dispatch);
+        refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function verifyTicket(id, ok) { try { await api(`/api/tickets/${id}/verify?verified=${ok}`, { method: 'POST' }); toast(ok ? 'Verified!' : 'Reopened'); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    async function forceEscalate(id) { try { const r = await api(`/api/tickets/${id}/escalate`, { method: 'POST' }); toast(`CP-${id} escalated to Chief Warden!`, 'warn'); maybeAutoOpenWa(r.whatsapp_dispatch); openWaDrawer(); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    async function reassignTicket(id, dept) { try { const r = await api(`/api/tickets/${id}/reassign`, { method: 'POST', body: JSON.stringify({ department: dept }) }); toast(`Reassigned to ${dept} & WhatsApp sent!`); maybeAutoOpenWa(r.whatsapp_dispatch); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    async function ackAlert(id) { try { await api(`/api/alerts/${id}/acknowledge`, { method: 'POST' }); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+
+    async function saveStaff(id) {
+      try {
+        await api(`/api/staff-contacts/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ name: $(`#sc-name-${id}`).value.trim(), phone: $(`#sc-phone-${id}`).value.trim(), callmebot_apikey: $(`#sc-key-${id}`).value.trim(), preferred_lang: $(`#sc-lang-${id}`).value }),
+        });
+        toast('Staff contact saved!'); refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function testStaffWa(id, dept, lang) {
+      try {
+        const log = await api('/api/whatsapp/test', {
+          method: 'POST',
+          body: JSON.stringify({ name: $(`#sc-name-${id}`).value.trim(), phone: $(`#sc-phone-${id}`).value.trim(), department: dept, callmebot_apikey: $(`#sc-key-${id}`).value.trim(), lang }),
+        });
+        toast(log.status === 'SENT_LIVE' ? 'Live WhatsApp sent!' : `Test WA (${lang.toUpperCase()}) ready!`);
+        maybeAutoOpenWa(log);
+        await refreshAll(false);
+        openWaDrawer();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function addStaffContact() {
+      try {
+        await api('/api/staff-contacts', {
+          method: 'POST',
+          body: JSON.stringify({
+            department: $('#new-sc-dept').value.trim(),
+            role_label: $('#new-sc-role').value.trim() || 'Maintenance',
+            name: $('#new-sc-name').value.trim(),
+            phone: $('#new-sc-phone').value.trim(),
+          }),
+        });
+        ['new-sc-dept', 'new-sc-role', 'new-sc-name', 'new-sc-phone'].forEach((id) => { $(`#${id}`).value = ''; });
+        toast('New staff contact added!');
+        refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function setGlobalWaLang(lang) {
+      try { await api('/api/automation/settings', { method: 'PATCH', body: JSON.stringify({ whatsapp_lang: lang }) }); toast(`Global WhatsApp language: ${lang.toUpperCase()}`); refreshAll(false); }
+      catch (e) { toast(e.message, 'error'); }
+    }
+    async function saveSettings() {
+      try {
+        await api('/api/automation/settings', {
+          method: 'PATCH',
+          body: JSON.stringify({ whatsapp_lang: $('#set-wa-lang').value, registered_hostelers: Number($('#set-hostelers').value), hotspot_threshold: Number($('#set-hotspot').value), webhook_url: $('#set-webhook').value.trim() }),
+        });
+        toast('Settings saved'); refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function runSweep() { try { const r = await api('/api/automation/sweep', { method: 'POST' }); toast(`Sweep done · ${r.escalated_ticket_ids.length} SLA updates`); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    async function simulateTime(hours) {
+      try {
+        const r = await api('/api/demo/simulate', { method: 'POST', body: JSON.stringify({ hours }) });
+        $('#sim-result').innerHTML = `<div class="glass rounded-xl p-4 border-indigo-400/35 flex flex-wrap justify-between items-center gap-2 text-xs"><div><b class="text-indigo-200">+${hours}h simulated</b> · ${r.escalated_ticket_ids.length} escalated · ${r.overdue_outpasses} outpasses overdue.</div><div class="flex gap-2"><button onclick="openWaDrawer()" class="btn-wa rounded-lg px-3 py-1 text-[11px]">WhatsApp</button><a href="${esc(r.report_url)}" target="_blank" class="btn-ghost rounded-lg px-3 py-1 text-[11px]">PDF →</a></div></div>`;
+        toast(`+${hours}h simulated!`);
+        await refreshAll(false);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function resetClock() { try { await api('/api/demo/reset-clock', { method: 'POST' }); $('#sim-result').innerHTML = ''; toast('Clock reset'); refreshAll(false); } catch (e) { toast(e.message, 'error'); } }
+    async function downloadExecPdf() { try { const r = await api('/api/demo/executive-pdf', { method: 'POST' }); window.open(r.report_url, '_blank'); } catch (e) { toast(e.message, 'error'); } }
+
+    function openSosModal() { $('#sos-modal').classList.remove('hidden'); $('#sos-modal').classList.add('flex'); }
+    async function sendSOS() {
+      try { await api('/api/sos', { method: 'POST', body: JSON.stringify({ location: $('#sos-loc').value, message: $('#sos-msg').value }) }); closeModal('sos-modal'); toast('SOS sent to Chief Warden & Security!', 'warn'); await refreshAll(false); openWaDrawer(); }
+      catch (e) { toast(e.message, 'error'); }
+    }
+
+    function setAutoOpenWa(c) { localStorage.setItem('cp_auto_wa', c ? '1' : '0'); }
+    function maybeAutoOpenWa(log) { if (log && log.wa_link && log.status !== 'SENT_LIVE' && localStorage.getItem('cp_auto_wa') === '1') window.open(log.wa_link, '_blank', 'noopener'); }
+    function openWaDrawer() { $('#wa-drawer').classList.remove('hidden'); $('#wa-drawer').classList.add('flex'); lucide.createIcons(); }
+    function closeWaDrawer() { $('#wa-drawer').classList.add('hidden'); $('#wa-drawer').classList.remove('flex'); }
+    function closeModal(id) { $(`#${id}`).classList.add('hidden'); $(`#${id}`).classList.remove('flex'); }
+    ['report-modal', 'proof-modal', 'sos-modal'].forEach((id) => $(`#${id}`).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); }));
+    $('#wa-drawer').addEventListener('click', (e) => { if (e.target.id === 'wa-drawer') closeWaDrawer(); });
+
+    // ---------- Map ----------
+    function initMap() {
+      if (!window.L) return;
+      campusMap = L.map('map').setView([26.7314, 83.4331], 16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(campusMap);
+      mapLayer = L.layerGroup().addTo(campusMap);
+      drawMap();
+    }
+    function drawMap() {
+      if (!campusMap || !mapLayer) return;
+      mapLayer.clearLayers();
+      (data.resources || []).forEach((r) => L.marker([r.latitude, r.longitude]).addTo(mapLayer).bindPopup(`<b>${esc(r.name)}</b><br>${esc(r.resource_type)}`));
+      const anchors = [[26.7322, 83.4326], [26.7318, 83.4339], [26.7310, 83.4335], [26.7326, 83.4334]];
+      (data.tickets || []).filter((t) => !['RESOLVED', 'VERIFIED'].includes(t.status)).forEach((t, i) => {
+        const [lat, lon] = anchors[i % anchors.length];
+        L.circleMarker([lat + (i % 3) * 0.00012, lon], { radius: 9, color: '#ff6b4a', fillColor: '#ff6b4a', fillOpacity: 0.8 }).addTo(mapLayer).bindPopup(`<b>CP-${t.id} · ${esc(t.category)}</b><br>${esc(t.assigned_department)}`);
+      });
+    }
+
+    // ---------- Boot ----------
+    async function boot() {
+      applyTranslations();
+      try { const res = await fetch('/api/auth/demo-accounts').then((r) => r.json()); allDemos = res.accounts || []; } catch (_) {}
+      if (authToken) {
+        try {
+          const me = await api('/api/auth/me');
+          currentUser = me.user;
+          await enterApp();
+          return;
+        } catch (_) { authToken = ''; localStorage.removeItem('cp_token'); }
+      }
+      startIntro();
+    }
+    boot();
+  </script>
+</body>
+</html>

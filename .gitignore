@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+campuspulse.db-wal
+campuspulse.db-shm
+uploads/
+generated/
